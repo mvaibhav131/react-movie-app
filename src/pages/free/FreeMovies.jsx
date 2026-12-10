@@ -15,7 +15,7 @@ const DEFAULT_LANGUAGE = 'hi'
 
 /** Every film here plays on VM Flix: complete uploads from the rights holders' own YouTube channels. */
 const FreeMovies = () => {
-  useDocumentTitle('Free Movies')
+  useDocumentTitle('YouTube Movies')
   const [params, setParams] = useSearchParams()
   const langParam = params.get('lang')
   const language = langParam === 'all' ? '' : FREE_LANGUAGES.some((l) => l.code === langParam) ? langParam : DEFAULT_LANGUAGE
@@ -44,10 +44,10 @@ const FreeMovies = () => {
 
   return (
     <div className="pageBody freePage">
-      <PageHeader eyebrow="Free" title="Free Movies" intro="Full-length films from official YouTube channels. Pick one and it plays right here, newest first.">
+      <PageHeader eyebrow="YouTube" title="YouTube Movies" intro="Full-length films from official YouTube channels. Pick one and it plays right here, newest first.">
         <label className="freePage__search">
           <IoSearchOutline aria-hidden="true" />
-          <input type="search" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Search free movies" aria-label="Search free movies" />
+          <input type="search" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Search YouTube movies" aria-label="Search YouTube movies" />
           {input && (
             <button type="button" aria-label="Clear search" onClick={() => setInput('')}>
               <IoClose />
@@ -66,7 +66,7 @@ const FreeMovies = () => {
         </div>
       </PageHeader>
       <ContentWrapper>
-        <TitleGrid {...list} endpoint="movie" emptyTitle="No free movies here yet" emptyMessage="Try another language or clear the search." />
+        <TitleGrid {...list} endpoint="movie" emptyTitle="No YouTube movies here yet" emptyMessage="Try another language or clear the search." />
       </ContentWrapper>
     </div>
   )

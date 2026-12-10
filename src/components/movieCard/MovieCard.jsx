@@ -35,7 +35,7 @@ const MovieCard = memo(function MovieCard({
   const freeIds = useFreeMovieIds()
   if (!item) return null
 
-  const label = badge || (item.mediaType === 'movie' && freeIds?.has(item.id) ? 'Free' : null)
+  const label = badge || (item.mediaType === 'movie' && freeIds?.has(item.id) ? 'YouTube' : null)
   const landscape = variant === 'landscape'
   const art = landscape ? item.backdropPath || item.posterPath : item.posterPath
   const href = to || `/${item.mediaType}/${item.id}`

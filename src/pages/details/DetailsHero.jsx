@@ -4,13 +4,14 @@ import { useSelector } from 'react-redux'
 import { IoPlay, IoCalendarOutline, IoBanOutline } from 'react-icons/io5'
 import { backdropSrcSet, posterSrcSet, tmdbImage } from '../../utils/api'
 import { languageLabel } from '../../config/languages'
-import { watchPath } from '../../config/routes'
+import { watchNowUrl, watchPath } from '../../config/routes'
 import { formatClock, formatDate, formatRating, formatRuntime } from '../../utils/format'
 import { selectProgressFor } from '../../store/selectors'
 import { normalizeTitle } from '../../services/normalize'
 import Img from '../../components/lazyLoadImage/Img'
 import MyListButton from '../../components/myListButton/MyListButton'
 import DownloadButton from '../../components/downloadButton/DownloadButton'
+import WatchNowButton from '../../components/watchNowButton/WatchNowButton'
 import Genres from '../../components/genres/Genres'
 import ContentWrapper from '../../components/contentWrapper/ContentWrapper'
 import RatingBadge from '../../components/ratingBadge/RatingBadge'
@@ -33,14 +34,15 @@ const firstEpisode = (playable) => {
   return { season, episode }
 }
 
-const AvailabilityNote = ({ availability, data }) => {
+const AvailabilityNote = ({ availability, data, watchNowHost }) => {
   if (!availability) return null
   const { status, license, upcoming } = availability
+  const elsewhere = watchNowHost ? `Watch Now opens it on ${watchNowHost}.` : ''
   const messages = {
     playable: license ? `Free to watch on VM Flix · ${license.name}${license.credit ? ` · ${license.credit}` : ''}` : 'Free to watch on VM Flix',
-    trailer: 'The full title isn’t available on VM Flix. You can watch the trailer.',
+    trailer: elsewhere || 'The full title isn’t available on VM Flix. You can watch the trailer.',
     upcoming: `Releases ${formatDate(data.release_date || data.first_air_date) || 'soon'}.`,
-    unavailable: 'This title isn’t available on VM Flix right now.',
+    unavailable: elsewhere || 'This title isn’t available on VM Flix right now.',
   }
   return <p className={`dHero__note dHero__note--${upcoming ? 'upcoming' : status}`}>{messages[upcoming ? 'upcoming' : status]}</p>
 }
@@ -54,6 +56,8 @@ const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTra
   const cert = certification(data, mediaType)
   const status = availability?.status
   const hasTrailer = !!availability?.trailer
+  const watchNowLink = watchNowUrl(mediaType, data.id)
+  const watchNowHost = watchNowLink ? new URL(watchNowLink).host : ''
 
   const resume = useMemo(() => {
     if (status !== 'playable') return null
@@ -86,6 +90,9 @@ const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTra
         <IoCalendarOutline /> Coming {formatDate(data.release_date || data.first_air_date)}
       </span>
     )
+  } else if (watchNowLink) {
+    // Not playable inside this app (trailer-only or unavailable): hand over to the VM Flix player.
+    primary = <WatchNowButton mediaType={mediaType} id={data.id} />
   } else if (status === 'trailer') {
     primary = (
       <button type="button" className="btn btn--primary btn--lg" onClick={onTrailer}>
@@ -99,6 +106,7 @@ const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTra
       </span>
     )
   }
+  const trailerIsPrimary = !availabilityLoading && !resume && !availability?.upcoming && !watchNowLink && status === 'trailer'
 
   const creators = (data.created_by || []).map((c) => c.name)
   const crew = data.credits?.crew || []
@@ -151,7 +159,7 @@ const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTra
               {formatRating(data.vote_average) && (
                 <li className="dHero__score">
                   <RatingBadge rating={data.vote_average} size="md" />
-                  <span>
+                  <span className="dHero__scoreText">
                     <small>TMDB · {data.vote_count?.toLocaleString()} votes</small>
                   </span>
                 </li>
@@ -170,7 +178,7 @@ const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTra
 
             <div className="dHero__actions">
               {primary}
-              {hasTrailer && status !== 'trailer' && (
+              {hasTrailer && !trailerIsPrimary && (
                 <button type="button" className="btn btn--glass btn--lg" onClick={onTrailer}>
                   <IoPlay /> Trailer
                 </button>
@@ -179,7 +187,7 @@ const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTra
               {mediaType === 'movie' && <DownloadButton item={item} availability={availability} />}
             </div>
 
-            <AvailabilityNote availability={availability} data={data} />
+            <AvailabilityNote availability={availability} data={data} watchNowHost={watchNowHost} />
 
             {data.overview && (
               <div className="dHero__overview">

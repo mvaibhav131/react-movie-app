@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { IoClose, IoOpenOutline, IoPlay, IoSearchOutline, IoTrashOutline } from 'react-icons/io5'
 import { deletePlaylist } from '../../store/librarySlice'
 import { selectMusicLibrary } from '../../store/selectors'
-import { MUSIC_CATEGORIES, MUSIC_CHANNELS, MUSIC_LANGUAGES } from '../../config/music'
-import { loadCategory, loadLanguageSongs, musicConfigured, searchMusic } from '../../services/music/musicService'
+import { BHAKTI_CATEGORIES, BHAKTI_VIEW, MUSIC_CATEGORIES, MUSIC_CHANNELS, MUSIC_LANGUAGES, languageCategories } from '../../config/music'
+import { loadCategory, musicConfigured, searchMusic } from '../../services/music/musicService'
 import useAsync from '../../hooks/useAsync'
 import useDebouncedValue from '../../hooks/useDebouncedValue'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
@@ -41,9 +41,9 @@ const StoredRail = ({ title, tracks, onPlay }) =>
   tracks.length ? <Carousel className="carousel--track" variant="landscape" title={title} data={tracks} renderItem={(track) => <TrackCard track={track} onPlay={(t) => onPlay(t, tracks)} />} /> : null
 
 /** Shown when no YouTube Data API key is configured: official label channels play through YouTube's embed. */
-const LabelShelf = ({ language }) => {
+const LabelShelf = ({ language, bhakti }) => {
   const [open, setOpen] = useState(null)
-  const channels = MUSIC_CHANNELS.filter((c) => !language || c.languages.includes(language))
+  const channels = MUSIC_CHANNELS.filter((c) => (bhakti ? c.devotional : !language || c.languages.includes(language)))
   return (
     <>
       <section className="music__setup" aria-labelledby="music-setup">
@@ -127,7 +127,10 @@ const Music = () => {
   useDocumentTitle('Music')
   const configured = musicConfigured()
   const [params, setParams] = useSearchParams()
-  const language = params.get('lang') === 'all' ? '' : MUSIC_LANGUAGES.find((l) => l.id === params.get('lang'))?.id || 'hindi'
+  const view = params.get('lang')
+  const bhakti = view === BHAKTI_VIEW.id
+  const language = bhakti || view === 'all' ? '' : MUSIC_LANGUAGES.find((l) => l.id === view)?.id || 'hindi'
+  const languageLabel = MUSIC_LANGUAGES.find((l) => l.id === language)?.label
   const urlQuery = params.get('q') || ''
   const [input, setInput] = useState(urlQuery)
   const query = useDebouncedValue(input.trim(), 600)
@@ -143,16 +146,28 @@ const Music = () => {
 
   const searching = configured && query.length >= 3
   const search = useAsync((signal) => searchMusic(query, { language, signal }), [query, language], { enabled: searching })
-  const languageSongs = useAsync((signal) => loadLanguageSongs(language, { signal }), [language], { enabled: configured && !!language && !searching })
+  const shelves = useMemo(() => (bhakti ? BHAKTI_CATEGORIES : language ? languageCategories(language, languageLabel) : MUSIC_CATEGORIES), [bhakti, language, languageLabel])
 
   const play = (track, queue) => {
     const list = queue?.length ? queue : [track]
     setPlayer({ queue: list, index: Math.max(0, list.findIndex((t) => t.id === track.id)) })
   }
 
+  // The newest songs come first; the viewer's own shelves follow, then the rest of the categories.
+  const renderShelf = (category, index) => {
+    const rail = <TrackRail title={category.title} load={(signal) => loadCategory(category, { signal })} deps={[category.id]} onPlay={play} />
+    return index === 0 ? (
+      <div key={category.id}>{rail}</div>
+    ) : (
+      <LazySection key={category.id} minHeight={260}>
+        {rail}
+      </LazySection>
+    )
+  }
+
   return (
     <div className="pageBody">
-      <PageHeader eyebrow="Music" title="HD Music Videos" intro="Official music videos from the labels' own channels, played through YouTube's embedded player.">
+      <PageHeader eyebrow="Music" title="HD Music Videos" intro="Latest movie songs first, then trending, hits, romantic, party and Bhakti. Official music videos from the labels' own channels, played through YouTube's embedded player.">
         {configured && (
           <label className="music__search">
             <IoSearchOutline aria-hidden="true" />
@@ -165,7 +180,7 @@ const Music = () => {
           </label>
         )}
         <div className="chipRow" role="group" aria-label="Language">
-          <button type="button" className="chip" aria-pressed={!language} onClick={() => setParam('lang', 'all')}>
+          <button type="button" className="chip" aria-pressed={!language && !bhakti} onClick={() => setParam('lang', 'all')}>
             All
           </button>
           {MUSIC_LANGUAGES.map((l) => (
@@ -173,8 +188,13 @@ const Music = () => {
               {l.label}
             </button>
           ))}
+          <button type="button" className="chip" aria-pressed={bhakti} onClick={() => setParam('lang', BHAKTI_VIEW.id)}>
+            {BHAKTI_VIEW.label}
+          </button>
         </div>
       </PageHeader>
+
+      {configured && !searching && shelves.slice(0, 1).map(renderShelf)}
 
       {!searching && (
         <>
@@ -186,7 +206,7 @@ const Music = () => {
 
       {!configured ? (
         <ContentWrapper>
-          <LabelShelf language={language} />
+          <LabelShelf language={language} bhakti={bhakti} />
         </ContentWrapper>
       ) : searching ? (
         <ContentWrapper>
@@ -210,36 +230,7 @@ const Music = () => {
           )}
         </ContentWrapper>
       ) : (
-        <>
-          {language ? (
-            <ContentWrapper>
-              <h2 className="music__heading">{MUSIC_LANGUAGES.find((l) => l.id === language).label} songs</h2>
-              {languageSongs.loading ? (
-                <div className="music__grid" aria-busy="true">
-                  {Array.from({ length: 8 }, (_, i) => (
-                    <div key={i} className="skeleton music__skeleton" />
-                  ))}
-                </div>
-              ) : languageSongs.error ? (
-                <ErrorState error={languageSongs.error} onRetry={languageSongs.reload} />
-              ) : languageSongs.data?.length ? (
-                <div className="music__grid">
-                  {languageSongs.data.map((track) => (
-                    <TrackCard key={track.id} track={track} onPlay={(t) => play(t, languageSongs.data)} />
-                  ))}
-                </div>
-              ) : (
-                <EmptyState title="No songs available" message="Try another language." />
-              )}
-            </ContentWrapper>
-          ) : (
-            MUSIC_CATEGORIES.map((category) => (
-              <LazySection key={category.id} minHeight={260}>
-                <TrackRail title={category.title} load={(signal) => loadCategory(category, { signal })} deps={[category.id]} onPlay={play} />
-              </LazySection>
-            ))
-          )}
-        </>
+        shelves.slice(1).map((category, index) => renderShelf(category, index + 1))
       )}
 
       {player && <MusicPlayer queue={player.queue} index={player.index} onIndex={(index) => setPlayer((p) => ({ ...p, index }))} onClose={() => setPlayer(null)} />}

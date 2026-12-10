@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { findFreeMovie, freeMovieToTitle, isInLanguage, listFreeMovies, loadFreeMovies, sanitizeFreeIndex } from './index'
+import { findFreeMovie, freeMovieToTitle, isInLanguage, listFreeMovies, listHindiDubbed, loadFreeMovies, sanitizeFreeIndex } from './index'
 import { buildQueue } from '../playback'
 import { youtubeProvider } from '../playback/providers/youtubeProvider'
 
@@ -48,6 +48,23 @@ describe('language and listing', () => {
     expect((await listFreeMovies({ language: 'hi' })).map((m) => m.id)).toEqual([11, 12])
     expect((await listFreeMovies({ language: 'te' })).map((m) => m.id)).toEqual([12])
     expect((await listFreeMovies({ query: 'drish' })).map((m) => m.id)).toEqual([11])
+  })
+
+  it('lists only films from another language that have a Hindi dub, newest first', async () => {
+    const withDubs = {
+      ...raw,
+      movies: [
+        ...raw.movies,
+        { id: 14, t: 'KGF', p: '/e.jpg', d: '2018-12-21', l: 'kn', r: 7, s: [['ddddddddddd', 1, 155, 'hi']] },
+        { id: 15, t: 'Vikram', p: '/f.jpg', d: '2022-06-03', l: 'ta', r: 7, s: [['eeeeeeeeeee', 1, 170, 'hi']] },
+        { id: 16, t: 'Tamil original', p: '/g.jpg', d: '2023-01-01', l: 'ta', r: 6, s: [['fffffffffff', 0, 130]] },
+      ],
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => withDubs })))
+    await loadFreeMovies({ force: true })
+    expect((await listHindiDubbed()).map((m) => m.id)).toEqual([15, 12, 14])
+    expect((await listHindiDubbed({ languages: ['kn'] })).map((m) => m.id)).toEqual([14])
+    expect((await listHindiDubbed({ languages: ['te', 'ta'], query: 'vik' })).map((m) => m.id)).toEqual([15])
   })
 
   it('turns a film into a card-ready title', () => {

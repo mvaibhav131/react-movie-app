@@ -23,7 +23,7 @@ const Home = () => (
     <ContinueWatching />
 
     <LazySection minHeight={120}>
-      <TitleRail title="Free to Watch" load={loadFreeRail('hi')} seeAllTo="/free" endpoint="movie" hideWhenEmpty />
+      <TitleRail title="Movies on YouTube" load={loadFreeRail('hi')} seeAllTo="/free" endpoint="movie" hideWhenEmpty />
     </LazySection>
     <LazySection>
       <TitleRail title="Latest Bollywood Movies" load={rails.bollywood} seeAllTo="/movies" endpoint="movie" />

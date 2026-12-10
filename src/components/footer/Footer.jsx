@@ -5,7 +5,7 @@ import ContentWrapper from '../contentWrapper/ContentWrapper'
 import './style.scss'
 
 const EXPLORE = [
-  { to: '/free', label: 'Free Movies' },
+  { to: '/free', label: 'YouTube Movies' },
   { to: '/movies', label: 'Movies' },
   { to: '/tv-shows', label: 'TV Shows' },
   { to: '/web-series', label: 'Web Series' },
@@ -71,13 +71,6 @@ const Footer = () => (
       </div>
 
       <div className="footer__legal">
-        <p>
-          Film and TV metadata and images are provided by{' '}
-          <a href="https://www.themoviedb.org" target="_blank" rel="noopener noreferrer">
-            TMDB
-          </a>
-          . This product uses the TMDB API but is not endorsed or certified by TMDB.
-        </p>
         <p>
           Made by{' '}
           <a href="https://vaibhav-more-portfolio-site.netlify.app/" target="_blank" rel="noopener noreferrer">

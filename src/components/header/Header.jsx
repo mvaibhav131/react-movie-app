@@ -67,9 +67,9 @@ const Header = () => {
 
           <nav className="header__nav" aria-label="Primary">
             <ul>
-              {DESKTOP_NAV.map(({ id, label, to, end }) => (
+              {DESKTOP_NAV.map(({ id, label, to, end, preload }) => (
                 <li key={id}>
-                  <NavLink to={to} end={end} className={({ isActive }) => `header__link ${isActive ? 'isActive' : ''}`}>
+                  <NavLink to={to} end={end} onPointerEnter={preload} onFocus={preload} className={({ isActive }) => `header__link ${isActive ? 'isActive' : ''}`}>
                     {label}
                   </NavLink>
                 </li>

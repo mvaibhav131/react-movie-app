@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import toast from 'react-hot-toast'
 import { IoAdd, IoCheckmark, IoHeart, IoHeartOutline, IoOpenOutline, IoPlaySkipBack, IoPlaySkipForward } from 'react-icons/io5'
@@ -7,6 +7,7 @@ import { addRecentTrack, addToPlaylist, createPlaylist, toggleFavoriteTrack } fr
 import { selectMusicLibrary } from '../../store/selectors'
 import { toStoredTrack } from '../../services/music/musicService'
 import { formatClock } from '../../utils/format'
+import useMediaSession from '../../hooks/useMediaSession'
 import Modal from '../modal/Modal'
 import YouTubePlayer from '../youtubePlayer/YouTubePlayer'
 import Img from '../lazyLoadImage/Img'
@@ -70,21 +71,30 @@ const MusicPlayer = ({ queue, index, onIndex, onClose }) => {
   const dispatch = useDispatch()
   const { favorites } = useSelector(selectMusicLibrary)
   const [picker, setPicker] = useState(false)
+  const playerRef = useRef(null)
   const track = queue[index]
   const favorite = !!track && favorites.some((f) => f.id === track.id)
+  const hasNext = index < queue.length - 1
+  const { onPlay, onPause } = useMediaSession({
+    track,
+    playerRef,
+    hasPrevious: index > 0,
+    hasNext,
+    onPrevious: () => onIndex(index - 1),
+    onNext: () => onIndex(index + 1),
+  })
 
   useEffect(() => {
     if (track) dispatch(addRecentTrack(toStoredTrack(track)))
   }, [track, dispatch])
 
   if (!track) return null
-  const hasNext = index < queue.length - 1
   const upNext = queue.slice(index + 1, index + 9)
 
   return (
     <>
       <Modal open onClose={onClose} title={`Playing ${track.title}`} size="player">
-        <YouTubePlayer key={track.id} videoId={track.id} title={track.title} onEnded={() => hasNext && onIndex(index + 1)} />
+        <YouTubePlayer videoId={track.id} title={track.title} playerRef={playerRef} onPlay={onPlay} onPause={onPause} onEnded={() => hasNext && onIndex(index + 1)} />
         <div className="musicPlayer__body">
           <div className="musicPlayer__info">
             <h2>{track.title}</h2>

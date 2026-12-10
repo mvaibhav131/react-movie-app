@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import ContentWrapper from '../../components/contentWrapper/ContentWrapper'
 
 const LINKS = [
-  { to: '/free', label: 'Free Movies' },
+  { to: '/free', label: 'YouTube Movies' },
   { to: '/movies', label: 'Movies' },
   { to: '/tv-shows', label: 'TV Shows' },
   { to: '/web-series', label: 'Web Series' },

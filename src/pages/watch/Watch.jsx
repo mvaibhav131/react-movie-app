@@ -14,6 +14,7 @@ import { findCatalogTitle } from '../../services/catalog'
 import { buildQueue, findPlayableSources, firstHealthySource } from '../../services/playback'
 import { markFailed } from '../../services/playback/failures'
 import { openDownload } from '../../services/downloads/downloadManager'
+import WatchNowButton from '../../components/watchNowButton/WatchNowButton'
 import useAsync from '../../hooks/useAsync'
 import useAvailability from '../../hooks/useAvailability'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
@@ -32,8 +33,9 @@ const UnavailablePanel = ({ data, mediaType, reason, onBack, youtubeUrl }) => {
       <h1>{reason.title}</h1>
       <p>{reason.message}</p>
       <div className="watch__actions">
+        <WatchNowButton mediaType={mediaType} id={data?.id} className="btn btn--primary" />
         {trailer && (
-          <button type="button" className="btn btn--primary" onClick={() => setVideo(true)}>
+          <button type="button" className="btn btn--glass" onClick={() => setVideo(true)}>
             <IoPlay /> Watch trailer
           </button>
         )}

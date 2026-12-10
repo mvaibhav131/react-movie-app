@@ -164,15 +164,16 @@ export const searchTitles = async (query, { page = 1, mediaType = 'multi', signa
 
 /**
  * TMDB search cannot filter by language, so scan a few result pages and keep titles whose
- * original language matches. Stops early once `limit` matches are found.
+ * original language matches (`language` is one code or a list of codes). Stops early once `limit` matches are found.
  */
 export const searchWithinLanguage = async (query, language, { mediaType = 'movie', limit = 24, maxPages = 4, signal } = {}) => {
+  const wanted = [].concat(language)
   const matches = []
   let totalPages = 1
   for (let page = 1; page <= Math.min(maxPages, totalPages) && matches.length < limit; page += 1) {
     const res = await searchTitles(query, { page, mediaType, signal })
     totalPages = res.totalPages
-    matches.push(...res.results.filter((item) => item.language === language))
+    matches.push(...res.results.filter((item) => wanted.includes(item.language)))
     if (!res.results.length) break
   }
   return dedupeTitles(matches)

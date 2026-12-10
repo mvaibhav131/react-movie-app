@@ -17,8 +17,7 @@ import {
   IoCompass,
   IoBookmarkOutline,
   IoBookmark,
-  IoGiftOutline,
-  IoGift,
+  IoLogoYoutube,
 } from 'react-icons/io5'
 
 /**
@@ -27,11 +26,11 @@ import {
 export const NAV_ITEMS = [
   { id: 'home', label: 'Home', to: '/', end: true, bottom: true, icon: IoHomeOutline, iconActive: IoHome },
   { id: 'movies', label: 'Movies', to: '/movies', bottom: true, icon: IoFilmOutline, iconActive: IoFilm },
-  { id: 'free', label: 'Free Movies', to: '/free', icon: IoGiftOutline, iconActive: IoGift },
+  { id: 'free', label: 'YouTube Movies', to: '/free', icon: IoLogoYoutube, iconActive: IoLogoYoutube },
   { id: 'tv', label: 'TV Shows', to: '/tv-shows', icon: IoTvOutline, iconActive: IoTv },
   { id: 'web', label: 'Web Series', to: '/web-series', icon: IoAlbumsOutline, iconActive: IoAlbums },
   { id: 'live', label: 'Live Cricket', short: 'Live', to: '/live', bottom: true, icon: IoRadioOutline, iconActive: IoRadio },
-  { id: 'music', label: 'Music', to: '/music', bottom: true, icon: IoMusicalNotesOutline, iconActive: IoMusicalNotes },
+  { id: 'music', label: 'Music', to: '/music', bottom: true, icon: IoMusicalNotesOutline, iconActive: IoMusicalNotes, preload: () => import('../pages/music/preload').then((m) => m.preloadMusic()) },
   { id: 'marathi', label: 'Marathi', to: '/marathi', icon: IoLanguageOutline, iconActive: IoLanguage },
   { id: 'south', label: 'South Indian', to: '/south-indian', icon: IoCompassOutline, iconActive: IoCompass },
   { id: 'mylist', label: 'My List', to: '/my-list', bottom: true, icon: IoBookmarkOutline, iconActive: IoBookmark },

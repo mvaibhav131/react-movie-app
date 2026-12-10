@@ -84,6 +84,20 @@ export const FREE_LANGUAGES = [
 /** Hindi includes Hindi-dubbed uploads of films from other languages. */
 export const isInLanguage = (movie, code) => !code || movie.language === code || (code === 'hi' && movie.sources.some((s) => s.dubbed === 'hi'))
 
+export const isHindiDubbed = (movie) => movie.language !== 'hi' && movie.sources.some((s) => s.dubbed === 'hi')
+
+/**
+ * Films made in another language that have a Hindi-dubbed upload. `languages` limits the original language
+ * (for example ['ta', 'te']); empty means any. Newest first.
+ */
+export const listHindiDubbed = async ({ languages = [], query = '' } = {}) => {
+  const { movies } = await loadFreeMovies()
+  const needle = query.trim().toLowerCase()
+  return movies
+    .filter((m) => isHindiDubbed(m) && (!languages.length || languages.includes(m.language)) && (!needle || m.title.toLowerCase().includes(needle)))
+    .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate))
+}
+
 /** Newest first. `language` is an ISO code or '' for every language. */
 export const listFreeMovies = async ({ language = '', query = '' } = {}) => {
   const { movies } = await loadFreeMovies()

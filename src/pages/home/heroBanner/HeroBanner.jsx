@@ -6,11 +6,14 @@ import { fetchList } from '../../../services/discover'
 import { backdropSrcSet, posterSrcSet, tmdbImage } from '../../../utils/api'
 import { languageLabel } from '../../../config/languages'
 import { formatRating } from '../../../utils/format'
+import { isUpcoming } from '../../../utils/dates'
 import { selectGenres } from '../../../store/selectors'
 import useAsync from '../../../hooks/useAsync'
 import useMediaQuery from '../../../hooks/useMediaQuery'
+import useFreeMovieIds from '../../../hooks/useFreeMovieIds'
 import ContentWrapper from '../../../components/contentWrapper/ContentWrapper'
 import MyListButton from '../../../components/myListButton/MyListButton'
+import WatchNowButton from '../../../components/watchNowButton/WatchNowButton'
 import { ErrorState } from '../../../components/states/States'
 import './style.scss'
 
@@ -21,6 +24,7 @@ const SWIPE_PX = 48
 const HeroBanner = () => {
   const { data, loading, error, reload } = useAsync((signal) => fetchList('/trending/all/day', {}, { signal }), [])
   const genres = useSelector(selectGenres)
+  const freeIds = useFreeMovieIds()
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const slides = useMemo(() => (data?.results || []).filter((t) => t.backdropPath && t.overview).slice(0, MAX_SLIDES), [data])
   const [index, setIndex] = useState(0)
@@ -140,7 +144,8 @@ const HeroBanner = () => {
           </p>
           <p className="hero__overview">{active.overview}</p>
           <div className="hero__actions">
-            <Link to={`/${active.mediaType}/${active.id}`} className="btn btn--primary btn--lg">
+            {!isUpcoming(active.releaseDate) && <WatchNowButton mediaType={active.mediaType} id={active.id} playable={active.mediaType === 'movie' && !!freeIds?.has(active.id)} />}
+            <Link to={`/${active.mediaType}/${active.id}`} className="btn btn--glass btn--lg">
               <IoInformationCircleOutline /> More info
             </Link>
             <MyListButton item={active} variant="icon" className="btn--lg" />

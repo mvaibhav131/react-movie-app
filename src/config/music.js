@@ -48,9 +48,17 @@ export const MUSIC_CHANNELS = [
   channel('aditya', 'Aditya Music', 'UCNApqoVYJbYSrni4YsbXzyQ', ['telugu'], { embed: false }),
   channel('lahari', 'Lahari Music', 'UCnSqxrSfo1sK4WZ7nBpYW1Q', ['telugu', 'kannada', 'tamil']),
   channel('saregamatelugu', 'Saregama Telugu', 'UC68nKdrLbLL0Vj7ilVkLmmg', ['telugu']),
+  channel('mango', 'Mango Music', 'UCWqyzn3cDkRDh3kRGWrIQwA', ['telugu']),
 
   channel('anand', 'Anand Audio', 'UCLtCejNl8eAg4PO_9lf2TIg', ['kannada']),
+  channel('jhankar', 'Jhankar Music', 'UCqgts67ZwDd-gAasDQbZrnQ', ['kannada']),
+  channel('prk', 'PRK Audio', 'UCPSb5hoJuGd_M421vocSM2A', ['kannada']),
+  channel('saregamakannada', 'Saregama Kannada', 'UCKFnbjBQDzzh002TMJcyuZA', ['kannada']),
+
   channel('muzik247', 'Muzik247', 'UChRi1dpwnsZcIo1LSwzY0Iw', ['malayalam']),
+  channel('manorama', 'Manorama Music', 'UCyx6Udkt-zEqwEaoq-uWubQ', ['malayalam']),
+  channel('millennium', 'Millennium Audios', 'UCvANYBOSmq2IasMM-djF-cQ', ['malayalam']),
+  channel('saregamamalayalam', 'Saregama Malayalam', 'UCoRF8GByEjmM_yHwUGIDGyQ', ['malayalam']),
 
   channel('speed', 'Speed Records', 'UCOsyDsO5tIt-VZ1iwjdQmew', ['punjabi'], { embed: false }),
   channel('rhythmboyz', 'Rhythm Boyz', 'UC8KlAzFi-luP2jo_gRgQk7A', ['punjabi']),
@@ -59,29 +67,66 @@ export const MUSIC_CHANNELS = [
 
   channel('bhakti', 'T-Series Bhakti Sagar', 'UCaayLD9i5x4MmIoVZxXSv_g', ['hindi'], { devotional: true, embed: false }),
   channel('shemaroo', 'Shemaroo Bhakti', 'UC7ZivIYRB0fMSGh-THcTYbw', ['hindi'], { devotional: true }),
+  channel('saregamabhakti', 'Saregama Bhakti', 'UC6vQRTCxutg6fJLUGkDKynQ', ['hindi'], { devotional: true }),
+  channel('zeedevotional', 'Zee Music Devotional', 'UCAxc94GxnW6mi1ACG_gElIQ', ['hindi'], { devotional: true }),
+  channel('rajshrisoul', 'Rajshri Soul', 'UCxoQaZS8YdKkyfBwGZay-Xg', ['hindi'], { devotional: true }),
+  channel('timesspiritual', 'Times Music Spiritual', 'UCn9WB2Eb1QRSYkFxuPQHkxg', ['hindi'], { devotional: true }),
   channel('lahariDevotional', 'Lahari Music Devotional', 'UCvHtZOG5gHUnBAWjdKYCRmw', ['telugu', 'kannada', 'tamil'], { devotional: true }),
 ]
 
 /**
- * Browse categories. `pick` receives the tracks already loaded for the channels in `channels` and returns the
- * ordered list to show. Mood categories match words in titles; they are heuristics, not editorial picks.
+ * Browse categories. Mood and deity categories match words in titles; they are heuristics, not editorial picks.
+ * Fields: `languages` (null = every language), `only` / `exclude: 'devotional'` (restrict the feeding channels),
+ * `match` (title/artist regex), `matchOrDevotional` (keep a track when it matches OR comes from a devotional label),
+ * `sort` (latest | views | trending) and an optional `limit`.
  */
 const ROMANTIC = /\b(romantic|love|pyaar|pyar|ishq|ishk|mohabbat|dil|tum|tera|tere|sajna|saajna|prem|premachi)\b/i
 const PARTY = /\b(party|dance|dj|remix|club|nach|dhol|bhangra|disco|garba)\b/i
+const BHAKTI = /\b(bhakti|bhakthi|bhajan|bhajans|aarti|arti|aarthi|chalisa|kirtan|keerthane|keerthanai|stotram|stotra|mantra|ashtakam|suprabhatam|devotional|abhang|ganpati|ganesh|hanuman|krishna|shiv|shiva|mahadev|durga|ayyappa|murugan|vitthal|balaji|venkateswara|sai baba)\b/i
 
 export const MUSIC_CATEGORIES = [
-  { id: 'latest-hindi', title: 'Latest Hindi Songs', languages: ['hindi'], exclude: 'devotional', sort: 'latest' },
-  { id: 'marathi', title: 'Marathi Songs', languages: ['marathi'], sort: 'latest' },
-  { id: 'tamil', title: 'Tamil Songs', languages: ['tamil'], sort: 'latest' },
-  { id: 'telugu', title: 'Telugu Songs', languages: ['telugu'], sort: 'latest' },
-  { id: 'kannada', title: 'Kannada Songs', languages: ['kannada'], sort: 'latest' },
-  { id: 'malayalam', title: 'Malayalam Songs', languages: ['malayalam'], sort: 'latest' },
-  { id: 'punjabi', title: 'Punjabi Songs', languages: ['punjabi'], sort: 'latest' },
+  { id: 'latest-all', title: 'Latest Movie Songs', languages: null, exclude: 'devotional', sort: 'latest' },
+  { id: 'latest-hindi', title: 'Latest Hindi Movie Songs', languages: ['hindi'], exclude: 'devotional', sort: 'latest' },
+  { id: 'marathi', title: 'Latest Marathi Songs', languages: ['marathi'], exclude: 'devotional', sort: 'latest' },
+  { id: 'tamil', title: 'Latest Tamil Songs', languages: ['tamil'], exclude: 'devotional', sort: 'latest' },
+  { id: 'telugu', title: 'Latest Telugu Songs', languages: ['telugu'], exclude: 'devotional', sort: 'latest' },
+  { id: 'kannada', title: 'Latest Kannada Songs', languages: ['kannada'], exclude: 'devotional', sort: 'latest' },
+  { id: 'malayalam', title: 'Latest Malayalam Songs', languages: ['malayalam'], exclude: 'devotional', sort: 'latest' },
+  { id: 'punjabi', title: 'Latest Punjabi Songs', languages: ['punjabi'], exclude: 'devotional', sort: 'latest' },
+  { id: 'trending', title: 'Trending Music Videos', languages: null, exclude: 'devotional', sort: 'trending' },
   { id: 'bollywood-hits', title: 'Bollywood Hits', languages: ['hindi'], exclude: 'devotional', sort: 'views' },
   { id: 'romantic', title: 'Romantic Songs', languages: null, exclude: 'devotional', sort: 'views', match: ROMANTIC },
   { id: 'party', title: 'Party Songs', languages: null, exclude: 'devotional', sort: 'views', match: PARTY },
-  { id: 'devotional', title: 'Devotional Music', languages: null, only: 'devotional', sort: 'latest' },
-  { id: 'trending', title: 'Trending Music Videos', languages: null, exclude: 'devotional', sort: 'trending' },
+  { id: 'devotional', title: 'Bhakti & Devotional', languages: null, matchOrDevotional: true, match: BHAKTI, sort: 'latest' },
+]
+
+/** Shelves for a single language, newest film songs first. */
+export const languageCategories = (language, label) => [
+  { id: `latest-${language}`, title: `Latest ${label} Movie Songs`, languages: [language], exclude: 'devotional', sort: 'latest', limit: 30 },
+  { id: `trending-${language}`, title: `Trending ${label} Songs`, languages: [language], exclude: 'devotional', sort: 'trending' },
+  { id: `hits-${language}`, title: `Most Viewed ${label} Songs`, languages: [language], exclude: 'devotional', sort: 'views' },
+  { id: `romantic-${language}`, title: `${label} Romantic Songs`, languages: [language], exclude: 'devotional', sort: 'views', match: ROMANTIC },
+  { id: `party-${language}`, title: `${label} Party Songs`, languages: [language], exclude: 'devotional', sort: 'views', match: PARTY },
+  { id: `bhakti-${language}`, title: `${label} Bhakti`, languages: [language], matchOrDevotional: true, match: BHAKTI, sort: 'latest' },
+]
+
+/** The Bhakti view: devotional labels only, split by the kind of song or the deity. */
+export const BHAKTI_VIEW = { id: 'bhakti', label: 'Bhakti' }
+
+const devotional = (id, title, match, sort = 'latest') => ({ id: `bhakti-${id}`, title, languages: null, only: 'devotional', sort, match })
+
+export const BHAKTI_CATEGORIES = [
+  { id: 'bhakti-latest', title: 'Latest Bhakti Songs', languages: null, only: 'devotional', sort: 'latest', limit: 30 },
+  { id: 'bhakti-popular', title: 'Most Viewed Bhakti Songs', languages: null, only: 'devotional', sort: 'views' },
+  devotional('aarti', 'Aarti & Chalisa', /\b(aarti|arti|aarthi|chalisa|aarti sangrah)\b/i),
+  devotional('bhajan', 'Bhajans & Kirtan', /\b(bhajan|bhajans|kirtan|keerthane|keerthanai|abhang|bhakti geet|stuti)\b/i),
+  devotional('hanuman-ram', 'Hanuman & Ram', /\b(hanuman|bajrang|bajrangbali|ram|ramayan|sita|siya|jai shri ram)\b/i),
+  devotional('krishna', 'Krishna & Radha', /\b(krishna|krishn|radha|govind|gopal|kanha|kanhaiya|hare krishna|vitthal|vithoba)\b/i),
+  devotional('shiv', 'Shiv & Mahadev', /\b(shiv|shiva|shankar|mahadev|bholenath|bhole|om namah shivaya|shivaya)\b/i),
+  devotional('ganesh', 'Ganesh & Ganpati', /\b(ganesh|ganesha|ganpati|ganapati|vinayaka|bappa)\b/i),
+  devotional('devi', 'Devi & Mata', /\b(durga|devi|mata|maa|amba|ambe|lakshmi|laxmi|navratri|sherawali|vaishno|amman)\b/i),
+  devotional('south', 'Balaji, Ayyappa & Murugan', /\b(balaji|venkateswara|venkatesh|ayyappa|ayyappan|murugan|sai baba|saibaba|sai)\b/i),
+  devotional('mantra', 'Mantra & Stotram', /\b(mantra|mantras|stotram|stotra|ashtakam|suprabhatam|gayatri|mahamrityunjaya|shloka|slokas?)\b/i),
 ]
 
 /** Channels that feed a category. */

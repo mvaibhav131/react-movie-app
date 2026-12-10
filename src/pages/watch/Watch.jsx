@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import dayjs from "dayjs";
 import { IoClose } from "react-icons/io5";
 import { FiRefreshCw } from "react-icons/fi";
@@ -16,7 +16,6 @@ const WatchPage = ({ mediaType, id }) => {
     const { data, loading } = useFetch(`/${mediaType}/${id}`);
     const [params, setParams] = useSearchParams();
     const navigate = useNavigate();
-    const location = useLocation();
     const [serverKey, setServerKey] = useState(loadServerKey);
     const [reloadKey, setReloadKey] = useState(0);
 
@@ -48,9 +47,9 @@ const WatchPage = ({ mediaType, id }) => {
 
     const pickEpisode = (s, e) => setParams({ s, e }, { replace: true });
 
-    // Go back to wherever the user came from; fall back to the details page when the link was opened directly.
+    // Show the browser's previous page (even if it's another site); only fall back to details when there is no history at all.
     const closePlayer = () =>
-        location.key !== "default" ? navigate(-1) : navigate(`/${mediaType}/${id}`, { replace: true });
+        window.history.length > 1 ? window.history.back() : navigate(`/${mediaType}/${id}`, { replace: true });
     const heading = [title, year && `(${year})`, isTv && `S${season} E${episode}`].filter(Boolean).join(" ");
 
     if (loading === false && !data?.id) {

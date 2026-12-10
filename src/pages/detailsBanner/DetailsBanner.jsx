@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import dayjs from "dayjs";
 import { FiPlay, FiMonitor } from "react-icons/fi";
@@ -12,12 +12,10 @@ import Genres from "../../components/genres/Genres";
 import CircleRating from "../../components/circleRating/CircleRating";
 import { PlayIcon } from "../details/PlayIcon";
 import VideoPopup from "../../components/videoPopup/VideoPopup";
-import WatchModal from "../../components/watchModal/WatchModal";
 
 const DetailsBanner = ({ video, crew }) => {
     const [show, setShow] = useState(false);
     const [videoId, setVideoId] = useState(null);
-    const [showWatch, setShowWatch] = useState(false);
     const { mediaType, id } = useParams();
     const { data, loading } = useFetch(`/${mediaType}/${id}`);
     const { url } = useSelector((state) => state.home);
@@ -71,13 +69,10 @@ const DetailsBanner = ({ video, crew }) => {
                                                         <span className="text">Watch Trailer</span>
                                                     </div>
                                                 )}
-                                                <button
-                                                    className="watchNowBtn"
-                                                    onClick={() => setShowWatch(true)}
-                                                >
+                                                <Link className="watchNowBtn" to={`/watch/${mediaType}/${id}`}>
                                                     <FiMonitor />
                                                     Watch Now
-                                                </button>
+                                                </Link>
                                             </div>
                                         </div>
                                         <div className="overview">
@@ -152,14 +147,6 @@ const DetailsBanner = ({ video, crew }) => {
                                     setShow={setShow}
                                     videoId={videoId}
                                     setVideoId={setVideoId}
-                                />
-                                <WatchModal
-                                    show={showWatch}
-                                    setShow={setShowWatch}
-                                    mediaType={mediaType}
-                                    id={id}
-                                    title={data.name || data.title}
-                                    year={dayjs(data?.release_date || data?.first_air_date).format("YYYY")}
                                 />
                             </ContentWrapper>
                         </>

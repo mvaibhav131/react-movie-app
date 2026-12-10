@@ -4,10 +4,11 @@ import './App.scss'
 import { fetchData } from './utils/api';
 import { useDispatch, useSelector } from 'react-redux';
 import { getApiConfiguration, getGenres } from './store/homeSlice';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import Home from './pages/home/Home';
 import Details from './pages/details/Details';
+import Watch from './pages/watch/Watch';
 import SearchResult from './pages/searchResult/SearchResult';
 import Explore from './pages/explore/Explore';
 import { PageNotFound } from './pages/404/PageNotFound';
@@ -16,6 +17,14 @@ import Footer from './components/footer/Footer';
 import Register from './components/auth/registration/Registration';
 import Login from './components/auth/login/Login';
 
+// The watch page renders on its own, without the site header and footer.
+const SiteLayout = () => (
+    <>
+        <Header />
+        <Outlet />
+        <Footer />
+    </>
+);
 
 function App() {
     const dispatch = useDispatch();
@@ -67,17 +76,18 @@ function App() {
                     },
                 }}
             />
-            <Header />
             <Routes>
-                <Route path="/" element={<Home />} />
-                <Route path="/:mediaType/:id" element={<Details />} />
-                <Route path="/search/:query" element={<SearchResult />} />
-                <Route path="/explore/:mediaType" element={<Explore />} />
-                <Route path='/register' element={<Register />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="*" element={<PageNotFound />} />
+                <Route path="/watch/:mediaType/:id" element={<Watch />} />
+                <Route element={<SiteLayout />}>
+                    <Route path="/" element={<Home />} />
+                    <Route path="/:mediaType/:id" element={<Details />} />
+                    <Route path="/search/:query" element={<SearchResult />} />
+                    <Route path="/explore/:mediaType" element={<Explore />} />
+                    <Route path='/register' element={<Register />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="*" element={<PageNotFound />} />
+                </Route>
             </Routes>
-            <Footer />
         </BrowserRouter>
     );
 }

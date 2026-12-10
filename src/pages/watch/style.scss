@@ -1,0 +1,119 @@
+@import "../../mixins.scss";
+
+@keyframes wpSpin { to { transform: rotate(360deg); } }
+@keyframes wpPulse {
+    0%   { box-shadow: 0 0 0 0 rgba(108, 99, 255, 0.55); }
+    70%  { box-shadow: 0 0 0 22px rgba(108, 99, 255, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(108, 99, 255, 0); }
+}
+
+.watchPage {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    color: #fff;
+    background: radial-gradient(ellipse at 50% 0%, #1a1a3d 0%, #07070f 70%);
+    @include md { padding: 6px; }
+
+    /* As wide as the viewport height allows at 16:9 (header and bar take ~100px), so the player fills the screen */
+    .wpCard {
+        width: 100%;
+        max-width: min(1920px, calc((100vh - 112px) * 16 / 9));
+        overflow: hidden;
+        background: #09090f;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 12px;
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+
+        &.wpMissing {
+            display: flex; flex-direction: column; align-items: center; gap: 14px;
+            max-width: 380px; padding: 40px 24px; text-align: center;
+            p { font-size: 14px; color: rgba(255, 255, 255, 0.6); }
+        }
+    }
+
+    .wpLink {
+        padding: 9px 22px; border-radius: 50px; background: var(--gradient);
+        font-size: 13px; font-weight: 600; color: #fff;
+    }
+
+    .wpHeader {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        min-height: 42px; padding: 6px 14px; background: #0f0f1c; border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .wpTitle {
+        flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.85);
+    }
+    .wpClose {
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: none; cursor: pointer;
+        width: 30px; height: 30px; border-radius: 8px; font-size: 18px;
+        color: rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.06); transition: all 0.18s;
+        &:hover { color: #fff; background: #e53935; }
+    }
+
+    .wpStage {
+        position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000;
+        iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+    }
+
+    .wpSpinner {
+        width: 36px; height: 36px; border-radius: 50%;
+        border: 3px solid rgba(108, 99, 255, 0.2); border-top-color: var(--accent);
+        animation: wpSpin 0.75s linear infinite;
+    }
+    .wpLoading {
+        position: absolute; inset: 0; z-index: 1; pointer-events: none;
+        display: flex; align-items: center; justify-content: center; background: #000;
+    }
+
+    /* Tap-to-play cover: the third-party player only loads once the user asks for it */
+    .wpCover {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        background: #05050c center / cover no-repeat;
+    }
+    .wpCoverShade {
+        position: absolute; inset: 0;
+        background: radial-gradient(ellipse at center, rgba(5, 5, 12, 0.35) 0%, rgba(5, 5, 12, 0.88) 100%);
+    }
+    .wpCoverBody {
+        position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px;
+        padding: 0 16px; text-align: center;
+        p { font-size: 13px; color: rgba(255, 255, 255, 0.6); strong { color: #fff; } }
+    }
+    .wpBigPlay {
+        width: 68px; height: 68px; border: none; border-radius: 50%; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; padding-left: 5px;
+        background: var(--gradient); color: #fff; font-size: 26px;
+        animation: wpPulse 2s infinite; transition: transform 0.2s;
+        &:hover { transform: scale(1.1); }
+        @include md { width: 84px; height: 84px; font-size: 32px; }
+    }
+
+    .wpBar {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+        padding: 8px 14px; background: #0d0d1a; border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .wpServers, .wpTools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .wpServer {
+        padding: 5px 13px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12);
+        background: transparent; color: rgba(255, 255, 255, 0.55); white-space: nowrap;
+        font-size: 12px; font-weight: 600; font-family: "Poppins", sans-serif; cursor: pointer; transition: all 0.15s;
+        &:hover { border-color: var(--accent); color: #fff; }
+        &.on { background: var(--gradient); border-color: transparent; color: #fff; }
+    }
+    .wpSelect {
+        height: 30px; padding: 0 8px; border-radius: 8px; outline: none; cursor: pointer;
+        background: #15152a; color: #fff; border: 1px solid rgba(255, 255, 255, 0.12);
+        font-size: 12px; font-weight: 600; font-family: "Poppins", sans-serif;
+        &:hover, &:focus { border-color: var(--accent); }
+    }
+    .wpReload {
+        display: flex; align-items: center; justify-content: center; width: 30px; height: 30px;
+        border: none; border-radius: 8px; cursor: pointer; font-size: 14px;
+        background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.5); transition: all 0.15s;
+        &:hover { color: var(--accent); }
+    }
+}

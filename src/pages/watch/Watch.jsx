@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import dayjs from "dayjs";
 import { IoClose } from "react-icons/io5";
@@ -18,6 +18,7 @@ const WatchPage = ({ mediaType, id }) => {
     const navigate = useNavigate();
     const [serverKey, setServerKey] = useState(loadServerKey);
     const [reloadKey, setReloadKey] = useState(0);
+    const allowLeaveRef = useRef(false);
 
     const server = findServer(serverKey);
     const title = data?.title || data?.name;
@@ -48,8 +49,17 @@ const WatchPage = ({ mediaType, id }) => {
     const pickEpisode = (s, e) => setParams({ s, e }, { replace: true });
 
     // Show the browser's previous page (even if it's another site); only fall back to details when there is no history at all.
-    const closePlayer = () =>
-        window.history.length > 1 ? window.history.back() : navigate(`/${mediaType}/${id}`, { replace: true });
+    // The leave guard is skipped here so closing doesn't trigger the browser's "changes may not be saved" prompt.
+    const closePlayer = () => {
+        if (window.history.length > 1) {
+            allowLeaveRef.current = true;
+            window.history.back();
+            // If the back navigation doesn't happen, re-arm the guard.
+            setTimeout(() => { allowLeaveRef.current = false; }, 1500);
+        } else {
+            navigate(`/${mediaType}/${id}`, { replace: true });
+        }
+    };
     const heading = [title, year && `(${year})`, isTv && `S${season} E${episode}`].filter(Boolean).join(" ");
 
     if (loading === false && !data?.id) {
@@ -81,6 +91,7 @@ const WatchPage = ({ mediaType, id }) => {
                             backdrop={data.backdrop_path ? `https://image.tmdb.org/t/p/w1280${data.backdrop_path}` : null}
                             serverName={server.name}
                             reloadKey={reloadKey}
+                            allowLeaveRef={allowLeaveRef}
                         />
                     ) : (
                         <div className="wpLoading"><div className="wpSpinner" /></div>

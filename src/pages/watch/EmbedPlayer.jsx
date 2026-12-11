@@ -1,12 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { IoPlay } from "react-icons/io5";
 
-// Embedded players sometimes try to redirect the whole tab; this makes the browser ask before leaving.
-const confirmLeave = (e) => {
-    e.preventDefault();
-    e.returnValue = "";
-};
-
 const EmbedFrame = ({ src, title }) => {
     const [loading, setLoading] = useState(true);
 
@@ -25,14 +19,21 @@ const EmbedFrame = ({ src, title }) => {
     );
 };
 
-const EmbedPlayer = ({ src, title, backdrop, serverName, reloadKey }) => {
+const EmbedPlayer = ({ src, title, backdrop, serverName, reloadKey, allowLeaveRef }) => {
     const [started, setStarted] = useState(false);
 
+    // Embedded players sometimes try to redirect the whole tab; this makes the browser ask before leaving,
+    // unless the user themself closed the player (allowLeaveRef).
     useEffect(() => {
         if (!started) return;
+        const confirmLeave = (e) => {
+            if (allowLeaveRef?.current) return;
+            e.preventDefault();
+            e.returnValue = "";
+        };
         window.addEventListener("beforeunload", confirmLeave);
         return () => window.removeEventListener("beforeunload", confirmLeave);
-    }, [started]);
+    }, [started, allowLeaveRef]);
 
     if (!started) {
         return (

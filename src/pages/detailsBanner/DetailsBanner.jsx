@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useSearchParams, Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import dayjs from "dayjs";
 import { FiPlay, FiMonitor } from "react-icons/fi";
@@ -12,11 +12,14 @@ import Genres from "../../components/genres/Genres";
 import CircleRating from "../../components/circleRating/CircleRating";
 import { PlayIcon } from "../details/PlayIcon";
 import VideoPopup from "../../components/videoPopup/VideoPopup";
+import { normalizeAudio } from "../watch/servers";
 
 const DetailsBanner = ({ video, crew }) => {
     const [show, setShow] = useState(false);
     const [videoId, setVideoId] = useState(null);
     const { mediaType, id } = useParams();
+    const [searchParams] = useSearchParams();
+    const audio = normalizeAudio(searchParams.get("audio"));
     const { data, loading } = useFetch(`/${mediaType}/${id}`);
     const { url } = useSelector((state) => state.home);
 
@@ -69,7 +72,7 @@ const DetailsBanner = ({ video, crew }) => {
                                                         <span className="text">Watch Trailer</span>
                                                     </div>
                                                 )}
-                                                <Link className="watchNowBtn" to={`/watch/${mediaType}/${id}`}>
+                                                <Link className="watchNowBtn" to={`/watch/${mediaType}/${id}${audio ? `?audio=${audio}` : ""}`}>
                                                     <FiMonitor />
                                                     Watch Now
                                                 </Link>

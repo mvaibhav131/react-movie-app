@@ -7,7 +7,7 @@ import "./style.scss";
 import useFetch from "../../hooks/useFetch";
 import { PageNotFound } from "../404/PageNotFound";
 import EmbedPlayer from "./EmbedPlayer";
-import { SERVERS, findServer, getEmbedUrl, loadServerKey, saveServerKey } from "./servers";
+import { SERVERS, findServer, getEmbedUrl, getInitialServerKey, resolveAudio, saveServerKey } from "./servers";
 
 const MEDIA_TYPES = ["movie", "tv"];
 
@@ -16,7 +16,8 @@ const WatchPage = ({ mediaType, id }) => {
     const { data, loading } = useFetch(`/${mediaType}/${id}`);
     const [params, setParams] = useSearchParams();
     const navigate = useNavigate();
-    const [serverKey, setServerKey] = useState(loadServerKey);
+    const [{ audio, explicit }] = useState(() => resolveAudio(params.get("audio")));
+    const [serverKey, setServerKey] = useState(() => getInitialServerKey(explicit ? audio : null));
     const [reloadKey, setReloadKey] = useState(0);
     const allowLeaveRef = useRef(false);
 
@@ -86,7 +87,7 @@ const WatchPage = ({ mediaType, id }) => {
                 <div className="wpStage">
                     {data ? (
                         <EmbedPlayer
-                            src={getEmbedUrl(server, mediaType, id, season, episode)}
+                            src={getEmbedUrl(server, mediaType, id, season, episode, audio)}
                             title={title}
                             backdrop={data.backdrop_path ? `https://image.tmdb.org/t/p/w1280${data.backdrop_path}` : null}
                             serverName={server.name}

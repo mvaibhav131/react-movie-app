@@ -5,13 +5,21 @@ import { toggleFavoriteTrack } from '../../store/librarySlice'
 import { selectMusicLibrary } from '../../store/selectors'
 import { toStoredTrack } from '../../services/music/musicService'
 import { formatClock, formatCount } from '../../utils/format'
+import useRequireLogin from '../../hooks/useRequireLogin'
 import Img from '../lazyLoadImage/Img'
 import './style.scss'
 
 const TrackCard = memo(function TrackCard({ track, onPlay }) {
   const dispatch = useDispatch()
+  const requireLogin = useRequireLogin()
   const { favorites } = useSelector(selectMusicLibrary)
   const favorite = favorites.some((f) => f.id === track.id)
+
+  const toggleFavorite = () => {
+    const stored = toStoredTrack(track)
+    if (!requireLogin({ notice: `Sign in to add "${track.title}" to your Favourites.`, intent: { type: 'favoriteTrack', track: stored } })) return
+    dispatch(toggleFavoriteTrack(stored))
+  }
 
   return (
     <article className="trackCard">
@@ -31,7 +39,7 @@ const TrackCard = memo(function TrackCard({ track, onPlay }) {
         className={`trackCard__fav ${favorite ? 'isOn' : ''}`}
         aria-pressed={favorite}
         aria-label={favorite ? `Remove ${track.title} from favourites` : `Add ${track.title} to favourites`}
-        onClick={() => dispatch(toggleFavoriteTrack(toStoredTrack(track)))}
+        onClick={toggleFavorite}
       >
         {favorite ? <IoHeart /> : <IoHeartOutline />}
       </button>

@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useRef } from 'react'
 import useAsync from './useAsync'
+import useAutoRefresh from './useAutoRefresh'
 import { loadCricketBoard } from '../services/cricket/cricketService'
 
-const REFRESH_MS = 60 * 1000
+/** loadCricketBoard answers from its cache until the data is stale, so checking every minute costs no requests. */
+const CHECK_MS = 60 * 1000
 
-/** Cricket matches with auto-refresh while the tab is visible. Previous data stays on screen during a refresh. */
+/** Cricket matches that refresh themselves while the tab is visible. Previous data stays on screen during a refresh. */
 export default function useCricketBoard() {
   const forceNext = useRef(false)
   const state = useAsync(
@@ -18,12 +20,7 @@ export default function useCricketBoard() {
   )
   const { reload } = state
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') reload()
-    }, REFRESH_MS)
-    return () => clearInterval(timer)
-  }, [reload])
+  useAutoRefresh(reload, CHECK_MS)
 
   const refresh = useCallback(() => {
     forceNext.current = true

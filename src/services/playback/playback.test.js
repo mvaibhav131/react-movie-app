@@ -25,6 +25,16 @@ describe('rankSources', () => {
     const ranked = rankSources([src('arc', 'mp4', { height: 480, provider: 'archive' }), src('cat', 'mp4', { height: 480 })])
     expect(ranked[0].id).toBe('cat')
   })
+
+  it('puts a requested audio language first, and otherwise prefers the original-audio upload over a dub', () => {
+    const upload = (id, audioLanguage) => src(id, 'youtube', { provider: 'youtube', audioLanguage })
+    const both = [upload('hindi', 'hi'), upload('original')]
+    expect(rankSources(both)[0].id).toBe('original')
+    expect(rankSources(both, { audio: 'hi' })[0].id).toBe('hindi')
+    // a dub that is the only upload still plays, and an unmatched request leaves the order alone
+    expect(rankSources([upload('hindi', 'hi')])[0].id).toBe('hindi')
+    expect(rankSources([upload('a'), upload('b')], { audio: 'hi' }).map((s) => s.id)).toEqual(['a', 'b'])
+  })
 })
 
 describe('failure memory', () => {

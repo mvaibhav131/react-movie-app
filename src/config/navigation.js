@@ -15,8 +15,12 @@ import {
   IoLanguage,
   IoCompassOutline,
   IoCompass,
-  IoBookmarkOutline,
-  IoBookmark,
+  IoHeartOutline,
+  IoHeart,
+  IoTimeOutline,
+  IoTime,
+  IoStarOutline,
+  IoStar,
   IoLogoYoutube,
 } from 'react-icons/io5'
 
@@ -33,8 +37,11 @@ export const NAV_ITEMS = [
   { id: 'music', label: 'Music', to: '/music', bottom: true, icon: IoMusicalNotesOutline, iconActive: IoMusicalNotes, preload: () => import('../pages/music/preload').then((m) => m.preloadMusic()) },
   { id: 'marathi', label: 'Marathi', to: '/marathi', icon: IoLanguageOutline, iconActive: IoLanguage },
   { id: 'south', label: 'South Indian', to: '/south-indian', icon: IoCompassOutline, iconActive: IoCompass },
-  { id: 'mylist', label: 'My List', to: '/my-list', bottom: true, icon: IoBookmarkOutline, iconActive: IoBookmark },
+  { id: 'hollywood', label: 'Hollywood', to: '/hollywood', icon: IoStarOutline, iconActive: IoStar },
+  { id: 'favourites', label: 'Favourites', to: '/favourites', bottom: true, icon: IoHeartOutline, iconActive: IoHeart },
+  { id: 'history', label: 'Watch history', to: '/history', icon: IoTimeOutline, iconActive: IoTime },
 ]
 
-export const DESKTOP_NAV = NAV_ITEMS.filter((item) => item.id !== 'mylist')
+/** Favourites has its own header button and History lives in the account menu, so neither is repeated in the desktop link row. */
+export const DESKTOP_NAV = NAV_ITEMS.filter((item) => item.id !== 'favourites' && item.id !== 'history')
 export const BOTTOM_NAV = NAV_ITEMS.filter((item) => item.bottom)

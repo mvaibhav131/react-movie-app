@@ -1,6 +1,8 @@
-import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { fetchData } from '../../utils/api'
+import { parseAudio } from '../../config/routes'
+import { applyAudio } from '../../services/availability'
 import { normalizeList } from '../../services/normalize'
 import useAsync from '../../hooks/useAsync'
 import useAvailability from '../../hooks/useAvailability'
@@ -22,13 +24,23 @@ const APPEND = {
 
 const Details = () => {
   const { mediaType, id } = useParams()
+  const [params, setParams] = useSearchParams()
+  // The audio language picked on this page (or by a card that links here with ?audio=); the player then uses that upload.
+  const audio = parseAudio(params.get('audio'))
   const valid = (mediaType === 'movie' || mediaType === 'tv') && /^\d+$/.test(id)
   const { data, loading, error, reload } = useAsync(
     (signal) => fetchData(`/${mediaType}/${id}`, { append_to_response: APPEND[mediaType] }, { signal }),
     [mediaType, id],
     { enabled: valid }
   )
-  const { data: availability, loading: availabilityLoading } = useAvailability(data, mediaType)
+  const { data: found, loading: availabilityLoading } = useAvailability(data, mediaType)
+  const availability = useMemo(() => applyAudio(found, audio), [found, audio])
+  const selectAudio = (lang) => {
+    const next = new URLSearchParams(params)
+    if (lang) next.set('audio', lang)
+    else next.delete('audio')
+    setParams(next, { replace: true })
+  }
   const [video, setVideo] = useState(null)
   useDocumentTitle(data ? data.title || data.name : '')
 
@@ -66,6 +78,8 @@ const Details = () => {
         mediaType={mediaType}
         availability={availability}
         availabilityLoading={availabilityLoading}
+        audio={audio}
+        onAudio={selectAudio}
         onTrailer={() => trailer && setVideo(trailer)}
       />
       {mediaType === 'tv' && <Episodes tvId={data.id} seasons={data.seasons} playableEpisodes={availability?.playableEpisodes} status={availability?.status} />}

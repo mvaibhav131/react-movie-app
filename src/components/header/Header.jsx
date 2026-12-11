@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { IoBookmarkOutline, IoMenu, IoMoonOutline, IoSearchOutline, IoSunnyOutline } from 'react-icons/io5'
+import { IoHeartOutline, IoMenu, IoMoonOutline, IoSearchOutline, IoSunnyOutline } from 'react-icons/io5'
 import wordmark from '../../assets/vmflix-wordmark.svg'
 import { DESKTOP_NAV } from '../../config/navigation'
 import { isHeroRoute } from '../../config/routes'
@@ -81,9 +81,9 @@ const Header = () => {
             <button type="button" className="header__iconBtn" aria-label="Search" aria-haspopup="dialog" aria-expanded={searchOpen} onClick={() => setSearchOpen(true)}>
               <IoSearchOutline />
             </button>
-            <NavLink to="/my-list" className={({ isActive }) => `header__iconBtn header__list ${isActive ? 'isActive' : ''}`} aria-label="My List">
-              <IoBookmarkOutline />
-              <span className="header__listLabel">My List</span>
+            <NavLink to="/favourites" className={({ isActive }) => `header__iconBtn header__list ${isActive ? 'isActive' : ''}`} aria-label="Favourites">
+              <IoHeartOutline />
+              <span className="header__listLabel">Favourites</span>
             </NavLink>
             <button type="button" className="header__iconBtn header__theme" aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme}>
               {theme === 'dark' ? <IoSunnyOutline /> : <IoMoonOutline />}

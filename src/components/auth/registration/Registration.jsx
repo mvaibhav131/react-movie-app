@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { HiUser, HiMail, HiLockClosed, HiEye, HiEyeOff } from 'react-icons/hi'
 import { getUsers, saveUsers } from '../../../store/authSlice'
@@ -17,6 +17,8 @@ const Register = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
+  const location = useLocation()
+  const { notice } = location.state || {}
   useDocumentTitle('Create account')
 
   const handleSubmit = async (event) => {
@@ -46,7 +48,8 @@ const Register = () => {
         },
       ])
       toast.success('Account created. Please sign in.')
-      navigate('/login')
+      // Keep the pending request (page to return to, title to favourite) so sign-in can finish it.
+      navigate('/login', { state: location.state })
     } finally {
       setLoading(false)
     }
@@ -57,8 +60,14 @@ const Register = () => {
       <div className="authCard">
         <div className="authHeader">
           <h1>Create account</h1>
-          <p>Save titles to My List and pick up where you left off.</p>
+          <p>Save favourites and keep a watch history on your account.</p>
         </div>
+
+        {notice && (
+          <p className="authNotice" role="status">
+            {notice}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} noValidate>
           <label className="field">
@@ -102,7 +111,7 @@ const Register = () => {
 
         <div className="authFooter">
           <p>
-            Already have an account? <Link to="/login">Sign in</Link>
+            Already have an account? <Link to="/login" state={location.state}>Sign in</Link>
           </p>
         </div>
       </div>

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import toast from 'react-hot-toast'
-import { clearAllProgress, clearRecentTracks, clearSearchHistory, setPref } from '../../store/librarySlice'
+import { clearAllProgress, clearHistory, clearRecentTracks, clearSearchHistory, setPref } from '../../store/librarySlice'
 import { selectPrefs } from '../../store/selectors'
 import { useTheme } from '../../context/ThemeContext'
 import { LANGUAGE_NAMES } from '../../config/languages'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
+import ConfirmButton from '../../components/confirmButton/ConfirmButton'
 import ContentWrapper from '../../components/contentWrapper/ContentWrapper'
 import PageHeader from '../../components/pageHeader/PageHeader'
 import './style.scss'
@@ -37,31 +37,6 @@ const Switch = ({ id, checked, onChange, label }) => (
     <span />
   </button>
 )
-
-/** Two-step button: the first press arms it, the second performs the destructive action. */
-const ConfirmButton = ({ label, onConfirm }) => {
-  const [armed, setArmed] = useState(false)
-  const timer = useRef(null)
-  useEffect(() => () => clearTimeout(timer.current), [])
-  return (
-    <button
-      type="button"
-      className={`btn btn--sm ${armed ? 'btn--primary' : 'btn--outline'}`}
-      onClick={() => {
-        if (armed) {
-          clearTimeout(timer.current)
-          setArmed(false)
-          onConfirm()
-          return
-        }
-        setArmed(true)
-        timer.current = setTimeout(() => setArmed(false), 4000)
-      }}
-    >
-      {armed ? 'Press again to confirm' : label}
-    </button>
-  )
-}
 
 const Settings = () => {
   useDocumentTitle('Settings')
@@ -124,11 +99,20 @@ const Settings = () => {
 
         <section aria-labelledby="set-data">
           <h2 id="set-data">Your data</h2>
-          <Row label="Continue Watching" hint="Removes saved playback positions.">
+          <Row label="Continue Watching" hint="Removes saved playback positions. Your Watch history stays.">
             <ConfirmButton
-              label="Clear history"
+              label="Clear continue watching"
               onConfirm={() => {
                 dispatch(clearAllProgress())
+                toast.success('Continue Watching cleared')
+              }}
+            />
+          </Row>
+          <Row label="Watch history" hint="Removes the list of titles you have watched on this account.">
+            <ConfirmButton
+              label="Clear watch history"
+              onConfirm={() => {
+                dispatch(clearHistory())
                 toast.success('Watch history cleared')
               }}
             />

@@ -41,9 +41,6 @@ export const SOUTH_INDIAN = [
   { code: 'ml', label: 'Malayalam', slug: 'malayalam' },
 ]
 
-/** /south-indian/hindi-dubbed lists South Indian films that have a Hindi-dubbed upload. */
-export const HINDI_DUBBED_SLUG = 'hindi-dubbed'
-
 export const BROWSE_LANGUAGES = [
   'hi',
   'en',

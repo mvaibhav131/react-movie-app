@@ -1,7 +1,7 @@
 import { configureStore, createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit'
 import homeReducer from './homeSlice'
 import authReducer, { loginSuccess, logoutUser } from './authSlice'
-import libraryReducer, { hydrateLibrary, loadLibrary, persistLibrary } from './librarySlice'
+import libraryReducer, { GUEST_OWNER, hydrateLibrary, loadLibrary, persistLibrary } from './librarySlice'
 
 const listener = createListenerMiddleware()
 
@@ -9,7 +9,9 @@ const listener = createListenerMiddleware()
 listener.startListening({
   matcher: isAnyOf(loginSuccess, logoutUser),
   effect: (action, api) => {
-    const owner = loginSuccess.match(action) && action.payload?.id ? String(action.payload.id) : 'guest'
+    // Writes are debounced; save the outgoing profile now so a change made just before switching accounts is not lost.
+    persistLibrary(api.getOriginalState().library)
+    const owner = loginSuccess.match(action) && action.payload?.id ? String(action.payload.id) : GUEST_OWNER
     api.dispatch(hydrateLibrary({ owner, data: loadLibrary(owner) }))
   },
 })

@@ -29,11 +29,11 @@ export const findPlayableSources = async (ctx, { signal } = {}) => {
   return settled.filter((s) => s.status === 'fulfilled').flatMap((s) => s.value)
 }
 
-/** Best-first playback queue: only formats this browser can decode, skipping sources that recently failed. */
-export const buildQueue = (sources, { quality = 'auto' } = {}) =>
+/** Best-first playback queue: only formats this browser can decode, skipping sources that recently failed. `audio` is a preferred audio language (ISO 639-1). */
+export const buildQueue = (sources, { quality = 'auto', audio } = {}) =>
   rankSources(
     sources.filter((s) => supportsSource(s) && !hasFailed(s)),
-    { quality }
+    { quality, audio }
   )
 
 /**

@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { IoClose, IoSearchOutline } from 'react-icons/io5'
 import { GENRE } from '../../config/languages'
-import { discoverAcrossLanguages, discoverTitles, recentWindow, searchWithinLanguage } from '../../services/discover'
-import { freeMovieToTitle, listHindiDubbed } from '../../services/freeMovies'
+import { discoverTitles, recentWindow, searchWithinLanguage } from '../../services/discover'
+import { freeMovieToTitle, listFreeMovies } from '../../services/freeMovies'
+import { listHindiDubbedTitles } from '../../services/hindiDubs'
 import useAsync from '../../hooks/useAsync'
 import useDebouncedValue from '../../hooks/useDebouncedValue'
 import useInfiniteTitles from '../../hooks/useInfiniteTitles'
@@ -21,9 +22,13 @@ const TABS = [
   { id: 'upcoming', label: 'Coming soon', sort: 'year_asc', query: { upcoming: true } },
 ]
 
-// Films with a confirmed Hindi-dub upload on an official YouTube channel (TMDB doesn't say which films are dubbed).
-const DUBBED_TAB = { id: 'dubbed', label: 'Hindi dub on YouTube', sort: 'latest' }
-const DUBBED_PAGE_SIZE = 24
+// These two lists come from the app's own data instead of TMDB discover.
+const FREE_TAB = { id: 'free', label: 'Free on YouTube' }
+const DUB_TAB = { id: 'dub', label: 'Has Hindi dub' }
+const NOTES = {
+  free: 'Full films from official YouTube channels. They play here.',
+}
+const PAGE_SIZE = 24
 
 const GENRES = [
   { id: GENRE.comedy, name: 'Comedy' },
@@ -40,19 +45,24 @@ const parseIds = (value) =>
     .map(Number)
     .filter((n) => Number.isInteger(n) && n > 0)
 
+const paged = (titles, page) => ({ results: titles.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), totalPages: Math.max(1, Math.ceil(titles.length / PAGE_SIZE)) })
+
 /**
- * Movies of one original language (or several, merged): tabs (latest / trending / popular / classics / upcoming),
- * genre chips and a search that only returns titles in those languages. With `dubbedTab` an extra tab lists the
- * films that have a confirmed Hindi dub on an official YouTube channel. State lives in the URL.
+ * Movies of one original language: tabs (latest / trending / popular / classics / upcoming), genre chips and a search that
+ * only returns titles in that language. Films are sorted by the original language TMDB gives them, so a film dubbed into
+ * another language stays in its own section.
+ *   freeTab  adds "Free on YouTube": full films of this language from official channels, which play in the app.
+ *   dubTab   adds "Has Hindi dub": films of this language with a Hindi dub (see services/hindiDubs).
+ *   focus    keeps to theatrical releases with some votes, for languages such as English where unfiltered lists are mostly obscure.
+ * State lives in the URL.
  */
-const LanguageHub = ({ language, languages, label, dubbedTab = false }) => {
+const LanguageHub = ({ language, label, freeTab = false, dubTab = false, focus = false }) => {
   const [params, setParams] = useSearchParams()
-  // `languages` lists several original languages to merge into one hub (for example all South Indian ones).
-  const codes = useMemo(() => languages || [language], [language, languages])
-  const codeKey = codes.join(',')
-  const tabs = dubbedTab ? [...TABS, DUBBED_TAB] : TABS
+  const tabs = useMemo(() => [...TABS, ...(freeTab ? [FREE_TAB] : []), ...(dubTab ? [DUB_TAB] : [])], [freeTab, dubTab])
   const tab = tabs.find((t) => t.id === params.get('tab')) || tabs[0]
-  const dubbed = tab.id === DUBBED_TAB.id
+  const free = tab.id === FREE_TAB.id
+  const dub = tab.id === DUB_TAB.id
+  const own = free || dub
   const genres = useMemo(() => parseIds(params.get('genre')), [params])
   const genreKey = genres.join(',')
   const urlQuery = params.get('q') || ''
@@ -77,36 +87,40 @@ const LanguageHub = ({ language, languages, label, dubbedTab = false }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced])
 
-  // On the Hindi-dub tab the search box filters that list instead of searching TMDB.
-  const searching = urlQuery.length >= 2 && !dubbed
+  // The two own lists filter their own data; every other list searches TMDB within the language.
+  const searching = urlQuery.length >= 2 && !own
+  const ownQuery = own ? urlQuery : ''
 
-  const search = useAsync((signal) => searchWithinLanguage(urlQuery, codes, { signal }), [urlQuery, codeKey], { enabled: searching })
+  const search = useAsync((signal) => searchWithinLanguage(urlQuery, language, { signal }), [urlQuery, language], { enabled: searching })
   const searchItems = useMemo(
     () => (genres.length ? (search.data || []).filter((t) => t.genreIds.some((g) => genres.includes(g))) : search.data || []),
     [search.data, genres]
   )
 
-  const dubbedIds = useAsync(async () => new Set((await listHindiDubbed({ languages: codes })).map((m) => m.id)), [codeKey], { enabled: dubbedTab })
-  const renderBadge = dubbedTab ? (item) => (dubbedIds.data?.has(item.id) ? 'Hindi dub' : undefined) : undefined
-
   const fetchPage = useCallback(
     async (page, signal) => {
-      if (dubbed) {
-        const all = await listHindiDubbed({ languages: codes, query: urlQuery })
-        return {
-          results: all.slice((page - 1) * DUBBED_PAGE_SIZE, page * DUBBED_PAGE_SIZE).map(freeMovieToTitle).filter(Boolean),
-          totalPages: Math.max(1, Math.ceil(all.length / DUBBED_PAGE_SIZE)),
-        }
+      if (free) {
+        // Hindi dubs of other languages' films are not "Hindi" here: only films whose original language this is.
+        const films = (await listFreeMovies({ language, query: ownQuery })).filter((m) => m.language === language)
+        return paged(films.map(freeMovieToTitle).filter(Boolean), page)
       }
+      if (dub) return paged(await listHindiDubbedTitles({ languages: [language], query: ownQuery, genres }), page)
       const extra = typeof tab.query === 'function' ? tab.query() : tab.query
-      const options = { mediaType: 'movie', genres, sort: tab.sort === 'year_asc' ? 'popularity' : tab.sort, page, ...extra }
-      return codes.length > 1 ? discoverAcrossLanguages(codes, options, { signal }) : discoverTitles({ ...options, language: codes[0] }, { signal })
+      const options = { mediaType: 'movie', language, genres, sort: tab.sort === 'year_asc' ? 'popularity' : tab.sort, page, ...extra }
+      if (focus && !extra.upcoming) Object.assign(options, { releaseType: '2|3', minVotes: Math.max(extra.minVotes ?? 1, 50) })
+      return discoverTitles(options, { signal })
     },
-    // codeKey and genreKey stand in for the codes and genres arrays
+    // genreKey stands in for the genres array
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [codeKey, tab, genreKey, dubbed ? urlQuery : '']
+    [language, tab, focus, genreKey, ownQuery]
   )
-  const list = useInfiniteTitles(fetchPage, [codeKey, tab.id, genreKey, dubbed ? urlQuery : ''], { sort: tab.sort, enabled: !searching })
+  // Our own lists arrive already sorted; ordering them again would only scramble the pages.
+  const list = useInfiniteTitles(fetchPage, [language, tab.id, focus, genreKey, ownQuery], { sort: own ? 'none' : tab.sort, enabled: !searching })
+
+  // In "Has Hindi dub", every film opens with Hindi audio selected on its page.
+  const renderTo = dub ? (item) => `/movie/${item.id}?audio=hi` : undefined
+  const note = own ? NOTES[tab.id] : ''
+  const filtered = !!(ownQuery || (!free && genres.length))
 
   return (
     <ContentWrapper className="langHub">
@@ -128,7 +142,7 @@ const LanguageHub = ({ language, languages, label, dubbedTab = false }) => {
         )}
       </div>
 
-      {!dubbed && (
+      {!free && (
         <div className="chipRow" role="group" aria-label="Genres">
           <button type="button" className="chip" aria-pressed={genres.length === 0} onClick={() => update({ genre: [] })}>
             All genres
@@ -157,7 +171,7 @@ const LanguageHub = ({ language, languages, label, dubbedTab = false }) => {
           ) : search.error ? (
             <ErrorState error={search.error} onRetry={search.reload} />
           ) : searchItems.length ? (
-            <TitleGrid items={searchItems} hasMore={false} endpoint="movie" renderBadge={renderBadge} />
+            <TitleGrid items={searchItems} hasMore={false} endpoint="movie" />
           ) : (
             <EmptyState title={`No ${label} movies match “${urlQuery}”`} message={`Only titles whose original language is ${label} are shown. Check the spelling or try a shorter name.`} />
           )}
@@ -171,16 +185,17 @@ const LanguageHub = ({ language, languages, label, dubbedTab = false }) => {
               label={`${label} movie lists`}
               onTabChange={(labelText) => {
                 const id = tabs.find((t) => t.label === labelText).id
-                update({ tab: id === 'latest' ? '' : id })
+                update({ tab: id === tabs[0].id ? '' : id })
               }}
             />
           </div>
+          {note && <p className="langHub__note">{note}</p>}
           <TitleGrid
             {...list}
             endpoint="movie"
-            renderBadge={dubbed ? () => 'Hindi dub' : renderBadge}
-            emptyTitle={dubbed ? 'No Hindi dubs here yet' : `No ${label} movies here yet`}
-            emptyMessage={dubbed ? 'Try clearing the search. New dubs appear whenever the YouTube movie index is refreshed.' : genres.length ? 'Try removing a genre filter.' : 'Check back soon.'}
+            renderTo={renderTo}
+            emptyTitle={`No ${label} movies here yet`}
+            emptyMessage={filtered ? 'Try another genre, or clear the search.' : 'Check back soon.'}
           />
         </>
       )}

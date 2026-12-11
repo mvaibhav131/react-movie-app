@@ -1,16 +1,28 @@
 @use '../../mixins' as *;
 
 .matchCard {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   min-width: 0;
-  padding: var(--sp-4);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-card);
+  transition: border-color var(--dur-1) ease;
 
+  @include hover-device {
+    &:hover {
+      border-color: var(--border-input);
+    }
+  }
+
+  &__link {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    padding: var(--sp-4);
+    border-radius: inherit;
+    color: inherit;
+  }
   &--live {
     border-color: rgba(239, 68, 68, 0.55);
     box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25), var(--shadow-card);
@@ -83,10 +95,42 @@
     @include truncate;
   }
 
+  &__bat {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    vertical-align: middle;
+  }
+
+  .isBatting &__name {
+    color: var(--text-primary);
+  }
+
   &__score {
     flex-shrink: 0;
     font-size: var(--fs-md);
     font-variant-numeric: tabular-nums;
+    text-align: right;
+
+    small {
+      font-size: var(--fs-xs);
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+  }
+
+  &__summary {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  &__hint {
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
   }
 
   &__meta {
@@ -159,7 +203,7 @@
     }
   }
 
-  &--compact {
+  &--compact &__link {
     padding: var(--sp-3);
     gap: 8px;
   }

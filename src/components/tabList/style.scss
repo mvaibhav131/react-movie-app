@@ -1,0 +1,15 @@
+.tabList__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: rgba(128, 128, 160, 0.22);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+
+  .chip[aria-selected='true'] & {
+    background: rgba(255, 255, 255, 0.25);
+  }
+}

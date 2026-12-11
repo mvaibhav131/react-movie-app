@@ -11,12 +11,14 @@ const EXPLORE = [
   { to: '/web-series', label: 'Web Series' },
   { to: '/marathi', label: 'Marathi' },
   { to: '/south-indian', label: 'South Indian' },
+  { to: '/hollywood', label: 'Hollywood' },
 ]
 
 const MORE = [
   { to: '/live', label: 'Live Cricket' },
   { to: '/music', label: 'Music' },
-  { to: '/my-list', label: 'My List' },
+  { to: '/favourites', label: 'Favourites' },
+  { to: '/history', label: 'Watch history' },
   { to: '/downloads', label: 'Downloads' },
   { to: '/settings', label: 'Settings' },
 ]

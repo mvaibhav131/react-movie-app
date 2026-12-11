@@ -3,16 +3,17 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import toast from 'react-hot-toast'
 import {
-  IoBookmarkOutline,
   IoDownloadOutline,
+  IoHeartOutline,
   IoLogOutOutline,
   IoPersonCircleOutline,
   IoSettingsOutline,
+  IoTimeOutline,
 } from 'react-icons/io5'
 import { logoutUser } from '../../store/authSlice'
 import useDismiss from '../../hooks/useDismiss'
 
-/** Sign-in button for guests, account menu (list, downloads, settings, sign out) for signed-in users. */
+/** Sign-in button for guests, account menu (favourites, history, downloads, settings, sign out) for signed-in users. */
 const ProfileMenu = () => {
   const { isLoggedIn, user } = useSelector((state) => state.user)
   const [open, setOpen] = useState(false)
@@ -53,8 +54,11 @@ const ProfileMenu = () => {
             <strong>{user?.name}</strong>
             <span>{user?.email}</span>
           </div>
-          <Link role="menuitem" to="/my-list" onClick={() => setOpen(false)}>
-            <IoBookmarkOutline /> My List
+          <Link role="menuitem" to="/favourites" onClick={() => setOpen(false)}>
+            <IoHeartOutline /> Favourites
+          </Link>
+          <Link role="menuitem" to="/history" onClick={() => setOpen(false)}>
+            <IoTimeOutline /> Watch history
           </Link>
           <Link role="menuitem" to="/downloads" onClick={() => setOpen(false)}>
             <IoDownloadOutline /> Downloads

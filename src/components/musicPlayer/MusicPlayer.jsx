@@ -8,6 +8,7 @@ import { selectMusicLibrary } from '../../store/selectors'
 import { toStoredTrack } from '../../services/music/musicService'
 import { formatClock } from '../../utils/format'
 import useMediaSession from '../../hooks/useMediaSession'
+import useRequireLogin from '../../hooks/useRequireLogin'
 import Modal from '../modal/Modal'
 import YouTubePlayer from '../youtubePlayer/YouTubePlayer'
 import Img from '../lazyLoadImage/Img'
@@ -69,6 +70,7 @@ const PlaylistSheet = ({ track, onClose }) => {
 /** Plays a song through YouTube's official embed, with a "next up" queue, favourites and playlists. */
 const MusicPlayer = ({ queue, index, onIndex, onClose }) => {
   const dispatch = useDispatch()
+  const requireLogin = useRequireLogin()
   const { favorites } = useSelector(selectMusicLibrary)
   const [picker, setPicker] = useState(false)
   const playerRef = useRef(null)
@@ -91,6 +93,16 @@ const MusicPlayer = ({ queue, index, onIndex, onClose }) => {
   if (!track) return null
   const upNext = queue.slice(index + 1, index + 9)
 
+  const toggleFavorite = () => {
+    const stored = toStoredTrack(track)
+    if (!requireLogin({ notice: `Sign in to add "${track.title}" to your Favourites.`, intent: { type: 'favoriteTrack', track: stored } })) return
+    dispatch(toggleFavoriteTrack(stored))
+  }
+
+  const openPlaylists = () => {
+    if (requireLogin({ notice: 'Sign in to save songs to your playlists.' })) setPicker(true)
+  }
+
   return (
     <>
       <Modal open onClose={onClose} title={`Playing ${track.title}`} size="player">
@@ -107,10 +119,10 @@ const MusicPlayer = ({ queue, index, onIndex, onClose }) => {
             <button type="button" className="btn btn--ghost btn--icon" aria-label="Next song" disabled={!hasNext} onClick={() => onIndex(index + 1)}>
               <IoPlaySkipForward />
             </button>
-            <button type="button" className={`btn btn--ghost btn--icon ${favorite ? 'isOn' : ''}`} aria-pressed={favorite} aria-label={favorite ? 'Remove from favourites' : 'Add to favourites'} onClick={() => dispatch(toggleFavoriteTrack(toStoredTrack(track)))}>
+            <button type="button" className={`btn btn--ghost btn--icon ${favorite ? 'isOn' : ''}`} aria-pressed={favorite} aria-label={favorite ? 'Remove from favourites' : 'Add to favourites'} onClick={toggleFavorite}>
               {favorite ? <IoHeart /> : <IoHeartOutline />}
             </button>
-            <button type="button" className="btn btn--ghost btn--icon" aria-label="Add to playlist" onClick={() => setPicker(true)}>
+            <button type="button" className="btn btn--ghost btn--icon" aria-label="Add to playlist" onClick={openPlaylists}>
               <MdPlaylistAdd />
             </button>
             <a className="btn btn--ghost btn--icon" href={`https://www.youtube.com/watch?v=${encodeURIComponent(track.id)}`} target="_blank" rel="noopener noreferrer" aria-label="Open on YouTube">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countByStatus, normalizeCricApiMatch, normalizeSportsDbEvent, sortMatches } from './cricketService'
+import { boardTtl, countByStatus, describeRunRate, normalizeCricApiMatch, normalizeSportsDbEvent, oversToBalls, readableStatus, sortMatches } from './cricketService'
 import { platformsFor } from '../../config/cricket'
 
 const NOW = Date.parse('2026-10-18T06:00:00Z')
@@ -52,6 +52,109 @@ describe('normalizeSportsDbEvent', () => {
 
   it('considers old events without a result as completed', () => {
     expect(normalizeSportsDbEvent(event({ strTimestamp: '2026-09-01T09:30:00' }), NOW).status).toBe('completed')
+  })
+
+  it('does not keep a short match "live" for days when the feed never reports a result', () => {
+    const t20 = { strLeague: 'International League T20', strEvent: 'Dubai Capitals vs Gulf Giants', strStatus: 'NS' }
+    expect(normalizeSportsDbEvent(event({ ...t20, strTimestamp: '2026-10-17T14:00:00' }), NOW).status).toBe('completed')
+    expect(normalizeSportsDbEvent(event({ ...t20, strTimestamp: '2026-10-18T03:00:00' }), NOW).status).toBe('unknown')
+    // A Test match can still be going two days after it started.
+    expect(normalizeSportsDbEvent(event({ strStatus: 'NS', strTimestamp: '2026-10-16T04:00:00' }), NOW).status).toBe('unknown')
+  })
+
+  it('detects the format from the tournament and match names', () => {
+    expect(normalizeSportsDbEvent(event(), NOW).format).toBe('test')
+    expect(normalizeSportsDbEvent(event({ strLeague: 'International League T20' }), NOW).format).toBe('t20')
+    expect(normalizeSportsDbEvent(event({ strLeague: 'One Day International Series' }), NOW).format).toBe('odi')
+  })
+})
+
+describe('status text', () => {
+  it('hides provider codes and keeps real sentences', () => {
+    expect(readableStatus('NS')).toBe('')
+    expect(readableStatus('FT')).toBe('')
+    expect(readableStatus('Not Started')).toBe('')
+    expect(readableStatus('Stumps - Day 2')).toBe('Stumps - Day 2')
+    expect(normalizeSportsDbEvent(event({ strStatus: 'NS' }), NOW).statusText).toBe('')
+  })
+})
+
+describe('describeRunRate', () => {
+  const inning = (team, r, w, o, n = 1) => ({ inning: `${team} Inning ${n}`, r, w, o })
+
+  it('counts balls from overs notation', () => {
+    expect(oversToBalls(17.5)).toBe(107)
+    expect(oversToBalls(20)).toBe(120)
+    expect(oversToBalls('x')).toBe(0)
+  })
+
+  it('works out the runs and balls needed in a chase', () => {
+    const score = [inning('India', 180, 5, 20), inning('Australia', 100, 2, 12)]
+    expect(describeRunRate({ format: 't20', status: 'live', score })).toBe('Need 81 runs from 48 balls · RRR 10.13 · CRR 8.33')
+    expect(describeRunRate({ format: 't20', status: 'live', score: [inning('India', 180, 5, 20), inning('Australia', 179, 5, 19.5)] })).toBe('Need 2 runs from 1 ball · RRR 12.00 · CRR 9.03')
+  })
+
+  it('shows only the current rate in a first innings', () => {
+    expect(describeRunRate({ format: 'odi', status: 'live', score: [inning('India', 90, 1, 10)] })).toBe('CRR 9.00')
+  })
+
+  it('stays silent when it cannot be sure', () => {
+    const chase = [inning('India', 180, 5, 20), inning('Australia', 100, 2, 12)]
+    expect(describeRunRate({ format: 'test', status: 'live', score: chase })).toBe('')
+    expect(describeRunRate({ format: 't20', status: 'upcoming', score: chase })).toBe('')
+    expect(describeRunRate({ format: 't20', status: 'live', score: chase, statusText: 'Australia need 81 runs' })).toBe('')
+    expect(describeRunRate({ format: 't20', status: 'live', score: [inning('India', 180, 5, 20), inning('India', 20, 1, 3, 2)] })).toBe('')
+    expect(describeRunRate({ format: 't20', status: 'live', score: [inning('India', 150, 5, 20), inning('Australia', 151, 5, 18)] })).toBe('')
+    expect(describeRunRate({ format: 't20', status: 'live', score: [] })).toBe('')
+  })
+})
+
+describe('live CricAPI matches', () => {
+  const live = {
+    id: 'live1',
+    name: 'India vs Australia, 3rd T20I',
+    matchType: 't20',
+    status: 'Match in progress',
+    dateTimeGMT: '2026-10-18T04:00:00',
+    teams: ['India', 'Australia'],
+    score: [
+      { r: 180, w: 5, o: 20, inning: 'India Inning 1' },
+      { r: 100, w: 2, o: 12, inning: 'Australia Inning 1' },
+    ],
+    matchStarted: true,
+    matchEnded: false,
+  }
+
+  it('keeps each innings, marks who is batting and adds the chase line', () => {
+    const m = normalizeCricApiMatch(live)
+    expect(m.format).toBe('t20')
+    expect(m.teams[0]).toMatchObject({ name: 'India', score: '180/5 (20 ov)', innings: [{ r: 180, w: 5, o: 20 }] })
+    expect(m.teams[0].batting).toBeUndefined()
+    expect(m.teams[1].batting).toBe(true)
+    expect(m.summary).toBe('Need 81 runs from 48 balls · RRR 10.13 · CRR 8.33')
+  })
+
+  it('does not match "India" to "India Women" innings and tolerates missing flags on a finished match', () => {
+    const m = normalizeCricApiMatch({
+      ...live,
+      matchStarted: undefined,
+      matchEnded: undefined,
+      matchWinner: 'India',
+      score: [{ r: 150, w: 4, o: 20, inning: 'India Women Inning 1' }],
+    })
+    expect(m.status).toBe('completed')
+    expect(m.teams[0].innings).toEqual([])
+    expect(m.summary).toBe('')
+  })
+})
+
+describe('refresh interval', () => {
+  it('refreshes sooner while a match is in play and spares the quota otherwise', () => {
+    const inPlay = [{ status: 'live' }]
+    const quiet = [{ status: 'upcoming' }, { status: 'completed' }]
+    expect(boardTtl(inPlay, 'cricapi')).toBeLessThan(boardTtl(quiet, 'cricapi'))
+    expect(boardTtl(inPlay, 'sportsdb')).toBeLessThan(boardTtl(quiet, 'sportsdb'))
+    expect(boardTtl([], 'cricapi')).toBe(boardTtl(quiet, 'cricapi'))
   })
 })
 

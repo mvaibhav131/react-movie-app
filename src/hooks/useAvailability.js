@@ -16,6 +16,7 @@ export default function useAvailability(data, mediaType) {
           year: yearOf(releaseDate),
           releaseDate,
           videos: data.videos,
+          originalLanguage: data.original_language,
         },
         { signal }
       )

@@ -6,7 +6,8 @@ import { IoChevronBack, IoLogoYoutube, IoPlay } from 'react-icons/io5'
 import { fetchData, tmdbImage } from '../../utils/api'
 import { yearOf } from '../../utils/dates'
 import { formatClock } from '../../utils/format'
-import { detailsPath, watchPath } from '../../config/routes'
+import { detailsPath, parseAudio, watchPath } from '../../config/routes'
+import { languageLabel } from '../../config/languages'
 import { saveProgress } from '../../store/librarySlice'
 import { selectDownloads, selectPrefs, selectProgressFor } from '../../store/selectors'
 import { toStoredTitle, normalizeTitle } from '../../services/normalize'
@@ -59,6 +60,7 @@ const Watch = () => {
   const [params] = useSearchParams()
   const season = params.get('season') !== null ? Number(params.get('season')) : undefined
   const episode = params.get('episode') !== null ? Number(params.get('episode')) : undefined
+  const audio = parseAudio(params.get('audio'))
   const navigate = useNavigate()
   const location = useLocation()
   const dispatch = useDispatch()
@@ -89,11 +91,11 @@ const Watch = () => {
   const playback = useAsync(
     async (signal) => {
       const sources = await findPlayableSources({ mediaType, id, title, year, season, episode }, { signal })
-      const queue = buildQueue(sources, { quality: prefs.quality })
+      const queue = buildQueue(sources, { quality: prefs.quality, audio: audio || undefined })
       const first = await firstHealthySource(queue, { signal })
       return { queue: first ? [first.source, ...queue.filter((s) => s.url !== first.source.url)] : [], hadSources: sources.length > 0 }
     },
-    [key, data?.id, prefs.quality],
+    [key, data?.id, prefs.quality, audio],
     { enabled: !!data }
   )
 
@@ -140,12 +142,14 @@ const Watch = () => {
 
   const savedPosition = useMemo(() => {
     if (!progress || startOver) return 0
+    // Progress belongs to the upload that was watched; a different audio is a different video, so start from the beginning.
+    if (mediaType === 'movie' && (progress.audio || '') !== (source?.audioLanguage || '')) return 0
     if (mediaType === 'tv') {
       const entry = progress.episodes?.[`${season}x${episode}`]
       return entry && !entry.completed ? entry.position : 0
     }
     return progress.completed ? 0 : progress.position || 0
-  }, [progress, startOver, mediaType, season, episode])
+  }, [progress, startOver, mediaType, season, episode, source?.audioLanguage])
 
   const resumeAnnounced = useRef(null)
   useEffect(() => {
@@ -170,6 +174,14 @@ const Watch = () => {
     )
   }, [source, savedPosition, key])
 
+  // A requested dub that cannot play falls back to another upload; say so instead of switching languages silently.
+  const audioFallbackAnnounced = useRef(null)
+  useEffect(() => {
+    if (!audio || !source || source.audioLanguage === audio || audioFallbackAnnounced.current === key) return
+    audioFallbackAnnounced.current = key
+    toast(`${languageLabel(audio)} audio isn’t available right now, so this plays the original.`, { id: 'audio-fallback', duration: 6000 })
+  }, [audio, source, key])
+
   const onProgress = useCallback(
     (position, duration) => {
       if (!data || position < 10) return
@@ -182,10 +194,11 @@ const Watch = () => {
           episode,
           episodeTitle: episodeMeta?.name,
           next: nextEpisode,
+          audio: source?.audioLanguage,
         })
       )
     },
-    [data, mediaType, dispatch, season, episode, episodeMeta, nextEpisode]
+    [data, mediaType, dispatch, season, episode, episodeMeta, nextEpisode, source?.audioLanguage]
   )
 
   const onSourceError = useCallback(({ source: failedSource, message }) => {

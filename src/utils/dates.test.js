@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { addDaysISO, compareReleaseAsc, compareReleaseDesc, isReleased, isUpcoming, todayISO, validDate, yearOf } from './dates'
+import { addDaysISO, compareReleaseAsc, compareReleaseDesc, describeWatchedDay, isReleased, isUpcoming, todayISO, validDate, yearOf } from './dates'
+
+describe('describeWatchedDay', () => {
+  const now = new Date(2026, 9, 18, 15, 0).getTime()
+
+  it('counts local calendar days, not 24-hour blocks', () => {
+    expect(describeWatchedDay(new Date(2026, 9, 18, 0, 5).getTime(), now)).toBe('Today')
+    expect(describeWatchedDay(new Date(2026, 9, 17, 23, 55).getTime(), now)).toBe('Yesterday')
+    expect(describeWatchedDay(new Date(2026, 9, 15, 9, 0).getTime(), now)).toBe('3 days ago')
+  })
+
+  it('falls back to a date after a week and to an empty string for bad input', () => {
+    expect(describeWatchedDay(new Date(2026, 9, 1, 9, 0).getTime(), now)).toBe('1 Oct 2026')
+    expect(describeWatchedDay('not a time', now)).toBe('')
+  })
+})
 
 describe('validDate', () => {
   it('accepts ISO dates and trims timestamps', () => {

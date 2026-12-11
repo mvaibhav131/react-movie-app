@@ -47,7 +47,7 @@ const AvailabilityNote = ({ availability, data, watchNowHost }) => {
   return <p className={`dHero__note dHero__note--${upcoming ? 'upcoming' : status}`}>{messages[upcoming ? 'upcoming' : status]}</p>
 }
 
-const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTrailer }) => {
+const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTrailer, audio = '', onAudio }) => {
   const item = useMemo(() => normalizeTitle(data, mediaType), [data, mediaType])
   const progress = useSelector((state) => selectProgressFor(state, mediaType, data.id))
   const title = item.title
@@ -58,18 +58,27 @@ const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTra
   const hasTrailer = !!availability?.trailer
   const watchNowLink = watchNowUrl(mediaType, data.id)
   const watchNowHost = watchNowLink ? new URL(watchNowLink).host : ''
+  // The audio the playing source has, when it is a dub: the card then says so instead of naming the film's original language.
+  const dubLanguage = status === 'playable' ? availability?.sources?.[0]?.audioLanguage : ''
+  const dubbed = !!dubLanguage && dubLanguage !== data.original_language
+  const audios = availability?.audios || []
+  // What plays here wins over what was asked for: a film with only a Hindi upload keeps Hindi highlighted, and its English option is disabled.
+  const selectedAudio = status === 'playable' ? dubLanguage || data.original_language : audios.some((a) => a.lang === audio) ? audio : data.original_language
 
   const resume = useMemo(() => {
     if (status !== 'playable') return null
     if (mediaType === 'movie') {
-      if (progress && !progress.completed && progress.position >= 10) return { to: watchPath('movie', data.id), label: `Resume from ${formatClock(progress.position)}` }
-      return { to: watchPath('movie', data.id), label: 'Watch Now' }
+      const to = watchPath('movie', data.id, { audio: audio || undefined })
+      // Progress belongs to the upload that was watched, so it only resumes when that upload is the one that plays now.
+      const sameUpload = (progress?.audio || '') === (availability.sources[0]?.audioLanguage || '')
+      if (progress && !progress.completed && progress.position >= 10 && sameUpload) return { to, label: `Resume from ${formatClock(progress.position)}` }
+      return { to, label: 'Watch Now' }
     }
     const first = firstEpisode(availability.playableEpisodes)
     if (progress && !progress.completed && progress.season != null) return { to: watchPath('tv', data.id, { season: progress.season, episode: progress.episode }), label: `Continue S${progress.season} E${progress.episode}` }
     if (progress?.completed && progress.next) return { to: watchPath('tv', data.id, progress.next), label: `Next episode · S${progress.next.season} E${progress.next.episode}` }
     return first ? { to: watchPath('tv', data.id, first), label: `Start S${first.season} E${first.episode}` } : null
-  }, [status, mediaType, progress, availability, data.id])
+  }, [status, mediaType, progress, availability, data.id, audio])
 
   let primary
   if (availabilityLoading) {
@@ -92,7 +101,7 @@ const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTra
     )
   } else if (watchNowLink) {
     // Not playable inside this app (trailer-only or unavailable): hand over to the VM Flix player.
-    primary = <WatchNowButton mediaType={mediaType} id={data.id} />
+    primary = <WatchNowButton mediaType={mediaType} id={data.id} audio={audio || undefined} />
   } else if (status === 'trailer') {
     primary = (
       <button type="button" className="btn btn--primary btn--lg" onClick={onTrailer}>
@@ -170,11 +179,34 @@ const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTra
                 </li>
               )}
               {runtime ? <li>{formatRuntime(runtime)}</li> : null}
-              {data.original_language && <li>{languageLabel(data.original_language)}</li>}
+              {data.original_language && <li>{dubbed ? `${languageLabel(dubLanguage)} dub` : languageLabel(data.original_language)}</li>}
               {mediaType === 'tv' && data.number_of_seasons ? <li>{data.number_of_seasons} {data.number_of_seasons === 1 ? 'season' : 'seasons'}</li> : null}
             </ul>
 
             <Genres data={(data.genres || []).map((g) => g.id)} limit={5} />
+
+            {audios.length > 0 && onAudio && (
+              <div className="dHero__audio" role="radiogroup" aria-label="Audio language">
+                <span className="dHero__audioLabel">Audio</span>
+                {audios.map((option) => {
+                  const selected = selectedAudio === option.lang
+                  return (
+                    <button
+                      key={option.lang}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      disabled={!option.available}
+                      className={selected ? 'chip isActive' : 'chip'}
+                      onClick={() => onAudio(option.lang === data.original_language ? '' : option.lang)}
+                    >
+                      {option.label}
+                      <small>{!option.available ? 'not available' : option.lang === data.original_language ? 'original' : 'dub'}</small>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
 
             <div className="dHero__actions">
               {primary}

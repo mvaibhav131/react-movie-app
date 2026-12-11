@@ -86,7 +86,7 @@ export const sortTitles = (list, sort = 'popularity') => {
 /** Appends new items, skipping ones already present, then re-applies the sort so merged pages stay ordered. */
 export const mergeTitles = (existing, incoming, sort) => sortTitles(dedupeTitles([...existing, ...incoming]), sort)
 
-/** Compact record used for My List / Continue Watching persistence. */
+/** Compact record used for Favourites / Continue Watching / Watch history persistence. */
 export const toStoredTitle = (item) => {
   const t = normalizeTitle(item)
   return {

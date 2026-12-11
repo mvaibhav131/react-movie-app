@@ -122,6 +122,17 @@
     color: var(--red);
   }
 
+  .authNotice {
+    margin-bottom: var(--sp-4);
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    font-size: var(--fs-sm);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
   .submitBtn {
     margin-top: 6px;
   }

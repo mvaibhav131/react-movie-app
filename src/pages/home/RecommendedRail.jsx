@@ -5,7 +5,7 @@ import { titleKey } from '../../services/normalize'
 import { loadRecommendations } from '../../services/rails'
 import { TitleRail } from '../../components/titleRail/TitleRail'
 
-/** "Recommended for You": based on My List and watch history, plus the preferred-language setting. */
+/** "Recommended for You": based on Favourites and watch history, plus the preferred-language setting. */
 const RecommendedRail = () => {
   const myList = useSelector(selectMyList)
   const progress = useSelector(selectProgressMap)

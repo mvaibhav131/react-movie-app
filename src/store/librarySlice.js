@@ -7,6 +7,9 @@ const MAX_PROGRESS = 100
 const MAX_SEARCH_HISTORY = 10
 const MAX_RECENT_TRACKS = 30
 const MAX_FAVORITE_TRACKS = 300
+const MAX_HISTORY = 200
+
+export const GUEST_OWNER = 'guest'
 
 export const DEFAULT_PREFS = Object.freeze({
   language: 'any',
@@ -19,11 +22,14 @@ const emptyLibrary = (owner) => ({
   owner,
   myList: [],
   progress: {},
+  history: [],
   searchHistory: [],
   music: { favorites: [], recent: [], playlists: [] },
   prefs: { ...DEFAULT_PREFS },
   downloads: [],
 })
+
+const isTitleType = (title) => !!title && title.id != null && (title.mediaType === 'movie' || title.mediaType === 'tv')
 
 const asArray = (value) => (Array.isArray(value) ? value : [])
 const asObject = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {})
@@ -34,8 +40,9 @@ export const loadLibrary = (owner) => {
   const music = asObject(raw.music)
   return {
     ...emptyLibrary(owner),
-    myList: asArray(raw.myList).filter((t) => t && t.id != null && (t.mediaType === 'movie' || t.mediaType === 'tv')),
+    myList: asArray(raw.myList).filter(isTitleType),
     progress: asObject(raw.progress),
+    history: asArray(raw.history).filter((h) => h && typeof h.key === 'string' && isTitleType(h.title)),
     searchHistory: asArray(raw.searchHistory).filter((q) => typeof q === 'string'),
     music: {
       favorites: asArray(music.favorites),
@@ -54,7 +61,24 @@ export const persistLibrary = (library) => {
 
 export const initialOwner = () => {
   const auth = local.read('movieapp_auth', null)
-  return auth?.isLoggedIn && auth?.user?.id ? String(auth.user.id) : 'guest'
+  return auth?.isLoggedIn && auth?.user?.id ? String(auth.user.id) : GUEST_OWNER
+}
+
+/** Favourites and watch history belong to an account; the guest profile only keeps playback state and preferences. */
+const isGuest = (state) => state.owner === GUEST_OWNER
+
+const recordHistory = (state, entry) => {
+  const item = {
+    key: entry.key,
+    title: entry.title,
+    watchedAt: entry.updatedAt,
+    season: entry.season,
+    episode: entry.episode,
+    episodeTitle: entry.episodeTitle,
+    percent: entry.percent,
+    completed: entry.completed,
+  }
+  state.history = [item, ...state.history.filter((h) => h.key !== entry.key)].slice(0, MAX_HISTORY)
 }
 
 const isCompleted = (position, duration) =>
@@ -76,11 +100,19 @@ const librarySlice = createSlice({
     hydrateLibrary: (_state, action) => ({ ...action.payload.data, owner: action.payload.owner }),
 
     toggleMyList: (state, action) => {
+      if (isGuest(state)) return
       const stored = toStoredTitle(action.payload)
       const key = titleKey(stored)
       const index = state.myList.findIndex((t) => titleKey(t) === key)
       if (index >= 0) state.myList.splice(index, 1)
       else state.myList.unshift({ ...stored, addedAt: Date.now() })
+    },
+    /** Add-only variant used to replay an action a guest attempted before signing in. */
+    addToMyList: (state, action) => {
+      if (isGuest(state)) return
+      const stored = toStoredTitle(action.payload)
+      const key = titleKey(stored)
+      if (!state.myList.some((t) => titleKey(t) === key)) state.myList.unshift({ ...stored, addedAt: Date.now() })
     },
     removeFromMyList: (state, action) => {
       const key = titleKey(action.payload)
@@ -88,7 +120,7 @@ const librarySlice = createSlice({
     },
 
     saveProgress: (state, action) => {
-      const { title, position, duration, season, episode, episodeTitle, next } = action.payload
+      const { title, position, duration, season, episode, episodeTitle, next, audio } = action.payload
       const stored = toStoredTitle(title)
       const key = titleKey(stored)
       const previous = state.progress[key] || {}
@@ -106,6 +138,7 @@ const librarySlice = createSlice({
         episode: episode ?? null,
         episodeTitle: episodeTitle || null,
         next: completed ? next || null : null,
+        audio: audio || null,
       }
       if (stored.mediaType === 'tv' && season != null && episode != null) {
         entry.episodes = {
@@ -115,12 +148,20 @@ const librarySlice = createSlice({
       }
       state.progress[key] = entry
       pruneProgress(state.progress)
+      if (!isGuest(state)) recordHistory(state, entry)
     },
     clearProgress: (state, action) => {
       delete state.progress[action.payload]
     },
     clearAllProgress: (state) => {
       state.progress = {}
+    },
+
+    removeFromHistory: (state, action) => {
+      state.history = state.history.filter((h) => h.key !== action.payload)
+    },
+    clearHistory: (state) => {
+      state.history = []
     },
 
     addSearchTerm: (state, action) => {
@@ -144,10 +185,18 @@ const librarySlice = createSlice({
     },
 
     toggleFavoriteTrack: (state, action) => {
+      if (isGuest(state)) return
       const track = action.payload
       const index = state.music.favorites.findIndex((t) => t.id === track.id)
       if (index >= 0) state.music.favorites.splice(index, 1)
       else state.music.favorites = [{ ...track, addedAt: Date.now() }, ...state.music.favorites].slice(0, MAX_FAVORITE_TRACKS)
+    },
+    addFavoriteTrack: (state, action) => {
+      if (isGuest(state)) return
+      const track = action.payload
+      if (!state.music.favorites.some((t) => t.id === track.id)) {
+        state.music.favorites = [{ ...track, addedAt: Date.now() }, ...state.music.favorites].slice(0, MAX_FAVORITE_TRACKS)
+      }
     },
     addRecentTrack: (state, action) => {
       const track = action.payload
@@ -193,15 +242,19 @@ const librarySlice = createSlice({
 export const {
   hydrateLibrary,
   toggleMyList,
+  addToMyList,
   removeFromMyList,
   saveProgress,
   clearProgress,
   clearAllProgress,
+  removeFromHistory,
+  clearHistory,
   addSearchTerm,
   removeSearchTerm,
   clearSearchHistory,
   setPref,
   toggleFavoriteTrack,
+  addFavoriteTrack,
   addRecentTrack,
   clearRecentTracks,
   createPlaylist,

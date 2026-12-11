@@ -8,6 +8,7 @@ const LINKS = [
   { to: '/web-series', label: 'Web Series' },
   { to: '/marathi', label: 'Marathi' },
   { to: '/south-indian', label: 'South Indian' },
+  { to: '/hollywood', label: 'Hollywood' },
   { to: '/live', label: 'Live Cricket' },
   { to: '/music', label: 'Music' },
 ]

@@ -47,7 +47,9 @@ Playback goes through one service (`src/services/playback`) that only accepts so
 
 Everything else shows its trailer, and **Watch Now** opens the title on the player at `VITE_WATCH_URL` (`<VITE_WATCH_URL>/watch/movie/<tmdb id>` or `/watch/tv/<tmdb id>`). Titles that haven't been released yet show their release date instead. This app embeds no third-party streaming sites.
 
-**Hindi dubbed South films** are under South Indian > Hindi Dubbed. That page merges every Tamil, Telugu, Kannada and Malayalam film TMDB lists (latest, trending, popular, classics, coming soon), because TMDB doesn't say which films are dubbed. Films whose official YouTube upload is titled Hindi dubbed are tagged **Hindi dub** and have their own tab. Run `npm run build:free-movies` to pick up new dubs.
+**Languages.** `/south-indian` has a chip per language (Tamil by default, Telugu, Kannada, Malayalam) and `/hollywood` lists English-language films; both are in the top navigation. Films are always sorted by the original language TMDB gives them, so a dubbed film stays in its own section (Kantara is under Kannada, not Hindi). Hollywood has a **Free on YouTube** tab with full films from official channels that play in the app. Each South Indian language and Hollywood also have a **Has Hindi dub** tab: TMDB has no "dubbed" flag, so it holds the films with a Hindi dub from an official YouTube upload (they play in the app in Hindi) plus the films where TMDB lists a Hindi-language release or a Hindi translation (`src/services/hindiDubs/evidence.js`). For South Indian films the translation needs a 2005+ release and 100+ votes. For Hollywood a Hindi title is nearly universal (usually only a transliteration), so it also needs a release in India and 1,000+ votes (100+ for films from the last two years). That group favours precision over recall and isn't confirmed per film. Run `npm run build:free-movies` to pick up new YouTube films and `npm run build:hindi-dubs` to refresh `public/hindi-dubbed.json`.
+
+**Audio language.** TMDB keeps one id per film, so a Hindi dub has no id of its own. The film page shows an **Audio** picker (original language first, then each dub that is known) and carries the choice as `?audio=hi`: in the app's own links (`/movie/<id>?audio=hi`, `/watch/movie/<id>?audio=hi`) and in the **Watch Now** link to `VITE_WATCH_URL` (`<VITE_WATCH_URL>/watch/movie/<id>?audio=hi`). In the app, the player prefers the upload in that audio and otherwise the original-language upload over a dub, with a notice when it has to fall back. The other site has to read `?audio` itself.
 
 ## Cricket
 
@@ -66,7 +68,7 @@ With `VITE_YOUTUBE_API_KEY` set, the Music page opens with the latest movie song
 ```
 src/config      routes, navigation, languages, env
 src/services    TMDB client, discover, playback providers, downloads, cricket, music
-src/store       Redux: My List, progress, downloads, playlists, prefs (per user, localStorage)
+src/store       Redux: favourites, watch history, progress, downloads, playlists, prefs (per user, localStorage)
 src/hooks       data and UI hooks
 src/components  shared UI (video player, carousel, modal, header...)
 src/pages       route screens, lazy-loaded

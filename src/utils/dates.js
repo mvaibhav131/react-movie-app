@@ -1,5 +1,21 @@
 const pad = (n) => String(n).padStart(2, '0')
 
+const DAY_MS = 86400000
+const WATCHED_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+/** "Today", "Yesterday", "3 days ago", then a calendar date; counted in local calendar days. Returns '' for an invalid time. */
+export const describeWatchedDay = (timestamp, now = Date.now()) => {
+  const then = new Date(timestamp)
+  const today = new Date(now)
+  if (Number.isNaN(then.getTime()) || Number.isNaN(today.getTime())) return ''
+  const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const days = Math.round((startOf(today) - startOf(then)) / DAY_MS)
+  if (days <= 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  if (days < 7) return `${days} days ago`
+  return WATCHED_DATE.format(then)
+}
+
 /** Local calendar date as YYYY-MM-DD. */
 export const toISODate = (date = new Date()) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`

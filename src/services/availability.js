@@ -1,8 +1,10 @@
 import { isUpcoming } from '../utils/dates'
 import { languageLabel } from '../config/languages'
 import { findCatalogTitle } from './catalog'
+import { hasHindiDubEvidence } from './hindiDubs'
 import { buildQueue, findPlayableSources } from './playback'
 import { probeSource } from './playback/probe'
+import { rankSources } from './playback/ranking'
 import { parseHlsTracks } from './playback/hlsTracks'
 
 /**
@@ -20,12 +22,40 @@ export const pickTrailer = (videos) => {
   return [...youtube].sort((a, b) => rank(b) - rank(a) || String(b.published_at).localeCompare(String(a.published_at)))[0] || null
 }
 
-export const resolveAvailability = async ({ mediaType, id, title, year, releaseDate, videos }, { signal } = {}) => {
+/**
+ * The audio languages known for a film, the original first: the dubs that play here, plus a Hindi dub TMDB knows of.
+ * `available` says whether this language plays in the app: with no playable source every option is available, because the
+ * title links out and carries the choice along (`?audio=`); otherwise it needs an upload in that language.
+ * Returns [] when there is only one language, because then there is nothing to choose.
+ * @returns {{ lang: string, label: string, available: boolean }[]}
+ */
+export const audioOptions = ({ originalLanguage, sources = [], hindiDubKnown = false }) => {
+  const languages = new Set()
+  const add = (lang) => lang && languages.add(lang)
+  add(originalLanguage)
+  sources.forEach((source) => add(source.audioLanguage))
+  if (hindiDubKnown) add('hi')
+  if (languages.size < 2) return []
+  const plays = (lang) => !sources.length || sources.some((source) => (source.audioLanguage || originalLanguage) === lang)
+  return [...languages].map((lang) => ({ lang, label: languageLabel(lang), available: plays(lang) }))
+}
+
+/** Re-ranks what resolveAvailability found for a chosen audio language, so switching it needs no new lookup. */
+export const applyAudio = (availability, audio) => {
+  if (!availability || !audio || !availability.sources?.length) return availability
+  const sources = rankSources(availability.sources, { audio })
+  const lead = sources[0]
+  if (lead === availability.sources[0] || lead.kind === 'hls') return { ...availability, sources }
+  return { ...availability, sources, tracks: { ...availability.tracks, audio: lead.audioLanguage ? [{ lang: lead.audioLanguage, label: languageLabel(lead.audioLanguage) }] : [] } }
+}
+
+export const resolveAvailability = async ({ mediaType, id, title, year, releaseDate, videos, originalLanguage }, { signal } = {}) => {
   const upcoming = isUpcoming(releaseDate)
   const trailer = pickTrailer(videos)
 
   let queue = []
   let playableEpisodes = null
+  let audios = []
   if (!upcoming) {
     if (mediaType === 'tv') {
       const entry = await findCatalogTitle('tv', id)
@@ -34,8 +64,9 @@ export const resolveAvailability = async ({ mediaType, id, title, year, releaseD
         queue = buildQueue(entry.episodes.flatMap((e) => e.sources.map((s) => ({ ...s, provider: 'catalog', license: entry.license }))))
       }
     } else {
-      const sources = await findPlayableSources({ mediaType, id, title, year }, { signal })
+      const [sources, hindiDubKnown] = await Promise.all([findPlayableSources({ mediaType, id, title, year }, { signal }), hasHindiDubEvidence(id)])
       queue = buildQueue(sources)
+      audios = audioOptions({ originalLanguage, sources, hindiDubKnown })
     }
   }
 
@@ -58,6 +89,7 @@ export const resolveAvailability = async ({ mediaType, id, title, year, releaseD
     upcoming,
     trailer,
     sources: queue,
+    audios,
     playableEpisodes,
     license: queue[0]?.license || null,
     pageUrl: queue.find((s) => s.pageUrl)?.pageUrl || null,

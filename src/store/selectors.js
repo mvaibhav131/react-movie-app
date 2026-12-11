@@ -2,7 +2,9 @@ import { createSelector } from '@reduxjs/toolkit'
 import { titleKey } from '../services/normalize'
 
 export const selectLibrary = (state) => state.library
+export const selectIsLoggedIn = (state) => !!state.user.isLoggedIn
 export const selectMyList = (state) => state.library.myList
+export const selectHistory = (state) => state.library.history
 export const selectProgressMap = (state) => state.library.progress
 export const selectPrefs = (state) => state.library.prefs
 export const selectSearchHistory = (state) => state.library.searchHistory

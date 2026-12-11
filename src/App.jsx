@@ -20,9 +20,12 @@ const Details = lazy(() => import('./pages/details/Details'))
 const Watch = lazy(() => import('./pages/watch/Watch'))
 const Marathi = lazy(() => import('./pages/marathi/Marathi'))
 const SouthIndian = lazy(() => import('./pages/southIndian/SouthIndian'))
+const Hollywood = lazy(() => import('./pages/hollywood/Hollywood'))
 const Live = lazy(() => import('./pages/live/Live'))
+const Match = lazy(() => import('./pages/match/Match'))
 const Music = lazy(() => import('./pages/music/Music'))
 const MyList = lazy(() => import('./pages/myList/MyList'))
+const History = lazy(() => import('./pages/history/History'))
 const Downloads = lazy(() => import('./pages/downloads/Downloads'))
 const Settings = lazy(() => import('./pages/settings/Settings'))
 const SearchResult = lazy(() => import('./pages/searchResult/SearchResult'))
@@ -65,10 +68,15 @@ const AppShell = () => {
               <Route path="/web-series" element={<Browse kind="web" />} />
               <Route path="/marathi" element={<Marathi />} />
               <Route path="/south-indian" element={<SouthIndian />} />
+              <Route path="/south-indian/hindi-dubbed" element={<Navigate to="/south-indian" replace />} />
               <Route path="/south-indian/:lang" element={<SouthIndian />} />
+              <Route path="/hollywood" element={<Hollywood />} />
               <Route path="/live" element={<Live />} />
+              <Route path="/live/:id" element={<Match />} />
               <Route path="/music" element={<Music />} />
-              <Route path="/my-list" element={<MyList />} />
+              <Route path="/favourites" element={<MyList />} />
+              <Route path="/my-list" element={<Navigate to="/favourites" replace />} />
+              <Route path="/history" element={<History />} />
               <Route path="/downloads" element={<Downloads />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/search" element={<SearchResult />} />

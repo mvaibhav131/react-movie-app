@@ -22,6 +22,7 @@ const TitleGrid = ({
   emptyMessage = 'Try changing or clearing your filters.',
   emptyAction,
   renderBadge,
+  renderTo,
 }) => {
   if (loading) {
     return (
@@ -44,7 +45,14 @@ const TitleGrid = ({
     <>
       <div className="titleGrid">
         {items.map((item, index) => (
-          <MovieCard key={`${item.mediaType}:${item.id}`} data={item} endpoint={endpoint} priority={index < 4} badge={renderBadge?.(item)} />
+          <MovieCard
+            key={`${item.mediaType}:${item.id}`}
+            data={item}
+            endpoint={endpoint}
+            priority={index < 4}
+            badge={renderBadge?.(item)}
+            to={renderTo?.(item)}
+          />
         ))}
       </div>
       {error && <ErrorState error={error} onRetry={retry} compact title="Couldn't load more" />}

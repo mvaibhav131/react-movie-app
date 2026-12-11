@@ -65,4 +65,14 @@
     margin-bottom: var(--sp-3);
     font-size: var(--fs-lg);
   }
+
+  &__note {
+    max-width: 70ch;
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+  }
 }

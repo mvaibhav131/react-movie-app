@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import reducer, {
+  addFavoriteTrack,
   addSearchTerm,
+  addToMyList,
+  clearAllProgress,
+  clearHistory,
   hydrateLibrary,
   loadLibrary,
+  removeFromHistory,
   saveProgress,
   setPref,
   toggleFavoriteTrack,
@@ -14,6 +19,7 @@ import reducer, {
 import { selectContinueWatching, selectIsInList } from './selectors'
 
 const fresh = () => reducer(undefined, hydrateLibrary({ owner: 'test', data: loadLibrary('test-empty') }))
+const guest = () => reducer(undefined, hydrateLibrary({ owner: 'guest', data: loadLibrary('guest-empty') }))
 const movie = { id: 1, mediaType: 'movie', title: 'One', poster_path: '/p.jpg', release_date: '2026-01-01' }
 const show = { id: 2, mediaType: 'tv', title: 'Two', first_air_date: '2025-01-01' }
 const wrap = (library) => ({ library })
@@ -27,6 +33,60 @@ describe('My List', () => {
     expect(selectIsInList(wrap(state), 'tv', 1)).toBe(false)
     state = reducer(state, toggleMyList(movie))
     expect(state.myList).toHaveLength(0)
+  })
+
+  it('adds a title only once when an action is replayed after sign-in', () => {
+    let state = reducer(fresh(), addToMyList(movie))
+    state = reducer(state, addToMyList(movie))
+    expect(state.myList).toHaveLength(1)
+    state = reducer(state, addFavoriteTrack({ id: 'abc', title: 'Song' }))
+    state = reducer(state, addFavoriteTrack({ id: 'abc', title: 'Song' }))
+    expect(state.music.favorites).toHaveLength(1)
+  })
+
+  it('never saves favourites into the guest profile', () => {
+    let state = reducer(guest(), toggleMyList(movie))
+    state = reducer(state, addToMyList(show))
+    state = reducer(state, toggleFavoriteTrack({ id: 'abc', title: 'Song' }))
+    state = reducer(state, addFavoriteTrack({ id: 'abc', title: 'Song' }))
+    expect(state.myList).toEqual([])
+    expect(state.music.favorites).toEqual([])
+  })
+})
+
+describe('watch history', () => {
+  it('records what a signed-in viewer watched, newest first, once per title', () => {
+    const now = vi.spyOn(Date, 'now')
+    now.mockReturnValue(1000)
+    let state = reducer(fresh(), saveProgress({ title: movie, position: 600, duration: 7200 }))
+    now.mockReturnValue(2000)
+    state = reducer(state, saveProgress({ title: show, position: 300, duration: 2400, season: 1, episode: 2 }))
+    now.mockReturnValue(3000)
+    state = reducer(state, saveProgress({ title: movie, position: 900, duration: 7200 }))
+    expect(state.history.map((h) => h.key)).toEqual(['movie:1', 'tv:2'])
+    expect(state.history[0]).toMatchObject({ watchedAt: 3000, percent: 0.125, completed: false })
+    expect(state.history[1]).toMatchObject({ season: 1, episode: 2 })
+    now.mockRestore()
+  })
+
+  it('is separate from Favourites and from Continue Watching', () => {
+    let state = reducer(fresh(), saveProgress({ title: movie, position: 600, duration: 7200 }))
+    expect(state.myList).toEqual([])
+    state = reducer(state, clearAllProgress())
+    expect(state.history).toHaveLength(1)
+    state = reducer(state, toggleMyList(show))
+    state = reducer(state, removeFromHistory('movie:1'))
+    expect(state.history).toEqual([])
+    expect(state.myList).toHaveLength(1)
+  })
+
+  it('clears on demand and is not kept for the guest profile', () => {
+    let state = reducer(fresh(), saveProgress({ title: movie, position: 600, duration: 7200 }))
+    state = reducer(state, clearHistory())
+    expect(state.history).toEqual([])
+    const guestState = reducer(guest(), saveProgress({ title: movie, position: 600, duration: 7200 }))
+    expect(guestState.history).toEqual([])
+    expect(guestState.progress['movie:1']).toBeDefined()
   })
 })
 
@@ -44,6 +104,13 @@ describe('playback progress', () => {
   it('ignores tiny positions in Continue Watching', () => {
     const state = reducer(fresh(), saveProgress({ title: movie, position: 4, duration: 7200 }))
     expect(selectContinueWatching(wrap(state))).toHaveLength(0)
+  })
+
+  it('remembers which audio was watched so resuming opens the same upload', () => {
+    let state = reducer(fresh(), saveProgress({ title: movie, position: 600, duration: 7200, audio: 'hi' }))
+    expect(state.progress['movie:1'].audio).toBe('hi')
+    state = reducer(state, saveProgress({ title: movie, position: 700, duration: 7200 }))
+    expect(state.progress['movie:1'].audio).toBeNull()
   })
 
   it('keeps per-episode progress and offers the next episode after a finished one', () => {
@@ -108,11 +175,13 @@ describe('loadLibrary', () => {
     localStorage.setItem('vmflix:v1:broken', '{not json')
     const lib = loadLibrary('broken')
     expect(lib.myList).toEqual([])
+    expect(lib.history).toEqual([])
     expect(lib.prefs.autoplayNext).toBe(true)
-    localStorage.setItem('vmflix:v1:weird', JSON.stringify({ myList: 'nope', progress: [], prefs: { quality: '480' } }))
+    localStorage.setItem('vmflix:v1:weird', JSON.stringify({ myList: 'nope', progress: [], history: [null, { key: 'x' }, { key: 'movie:1', title: { id: 1, mediaType: 'movie' } }], prefs: { quality: '480' } }))
     const weird = loadLibrary('weird')
     expect(weird.myList).toEqual([])
     expect(weird.progress).toEqual({})
+    expect(weird.history.map((h) => h.key)).toEqual(['movie:1'])
     expect(weird.prefs.quality).toBe('480')
   })
 })

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import { HiMail, HiLockClosed, HiEye, HiEyeOff } from 'react-icons/hi'
 import { loginSuccess, getUsers, saveUsers } from '../../../store/authSlice'
 import { constantTimeEqual, generateSalt, hashPassword } from '../../../utils/passwords'
+import { applyAuthIntent, safeReturnPath } from '../../../utils/authIntent'
 import useDocumentTitle from '../../../hooks/useDocumentTitle'
 import '../style.scss'
 
@@ -17,6 +18,7 @@ const Login = () => {
   const navigate = useNavigate()
   const location = useLocation()
   const dispatch = useDispatch()
+  const { from, notice, intent } = location.state || {}
   useDocumentTitle('Sign in')
 
   const verify = async (user, candidate) => {
@@ -50,8 +52,10 @@ const Login = () => {
       }
       const { id, name, email: userEmail, createdAt } = found
       dispatch(loginSuccess({ id, name, email: userEmail, createdAt }))
-      toast.success(`Welcome back, ${name}!`)
-      navigate(location.state?.from || '/', { replace: true })
+      // The account's library is loaded by the store as soon as login succeeds, so the replayed action lands in the right account.
+      const replayed = applyAuthIntent(dispatch, intent)
+      toast.success(replayed ? `Welcome back, ${name}! ${replayed}.` : `Welcome back, ${name}!`)
+      navigate(safeReturnPath(from), { replace: true })
     } finally {
       setLoading(false)
     }
@@ -62,8 +66,14 @@ const Login = () => {
       <div className="authCard">
         <div className="authHeader">
           <h1>Welcome back</h1>
-          <p>Sign in to sync your list and continue watching.</p>
+          <p>Sign in to save favourites and keep your watch history.</p>
         </div>
+
+        {notice && (
+          <p className="authNotice" role="status">
+            {notice}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} noValidate>
           <label className="field">
@@ -99,7 +109,7 @@ const Login = () => {
 
         <div className="authFooter">
           <p>
-            New to VM Flix? <Link to="/register">Create an account</Link>
+            New to VM Flix? <Link to="/register" state={location.state}>Create an account</Link>
           </p>
         </div>
       </div>

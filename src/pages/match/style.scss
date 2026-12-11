@@ -1,0 +1,378 @@
+@use '../../mixins' as *;
+
+.matchPage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding-block: var(--sp-3) var(--sp-6);
+
+  &__back {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  &__skeleton {
+    min-height: 220px;
+    border-radius: var(--radius-lg);
+  }
+
+  &__notice {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    background: rgba(255, 138, 0, 0.12);
+    border: 1px solid rgba(255, 138, 0, 0.35);
+    font-size: var(--fs-sm);
+  }
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-3);
+
+    .chipRow {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
+  &__status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+
+    .isSpinning {
+      animation: spin 0.9s linear infinite;
+    }
+  }
+
+  &__platforms {
+    display: grid;
+    gap: 8px;
+    margin-top: var(--sp-2);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+
+    a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 56px;
+      padding: 8px 14px;
+      border-radius: var(--radius);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+
+      strong {
+        font-size: var(--fs-sm);
+      }
+      small {
+        flex: 1;
+        min-width: 0;
+        font-size: var(--fs-xs);
+        color: var(--text-muted);
+        @include truncate;
+      }
+      svg {
+        color: var(--text-muted);
+        flex-shrink: 0;
+      }
+
+      @include hover-device {
+        &:hover {
+          border-color: var(--accent);
+        }
+      }
+    }
+  }
+}
+
+.matchHead {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--sp-4);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-card);
+
+  @include md {
+    padding: var(--sp-5);
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    .badge {
+      flex-shrink: 0;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+  }
+
+  &__league {
+    min-width: 0;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-secondary);
+    @include truncate;
+  }
+
+  &__teams {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .isBatting &__name {
+    color: var(--text-primary);
+  }
+
+  &__score {
+    flex-shrink: 0;
+    font-size: var(--fs-xl);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+
+    small {
+      font-size: var(--fs-sm);
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+  }
+
+  &__summary {
+    font-size: var(--fs-md);
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  &__status {
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+
+  &__hint {
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+  }
+
+  &__meta {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: var(--fs-sm);
+    color: var(--text-muted);
+
+    svg {
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+  }
+}
+
+.matchSummary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+
+  h2 {
+    font-size: var(--fs-lg);
+  }
+
+  &__facts {
+    display: grid;
+    gap: 1px;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    background: var(--border-color);
+
+    > div {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: var(--sp-3);
+      padding: 12px var(--sp-4);
+      background: var(--bg-card);
+    }
+
+    dt {
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+    }
+
+    dd {
+      font-size: var(--fs-sm);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__note {
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+    max-width: 70ch;
+  }
+}
+
+.scorecard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+
+  &__dnb {
+    font-size: var(--fs-sm);
+    color: var(--text-secondary);
+  }
+}
+
+.scoreTable {
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+
+  table {
+    width: 100%;
+    min-width: 420px;
+    border-collapse: collapse;
+    font-size: var(--fs-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: 10px 12px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  thead th {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  tbody tr + tr > *,
+  tfoot tr > * {
+    border-top: 1px solid var(--border-color);
+  }
+
+  th[scope='col']:first-child,
+  th[scope='row'] {
+    text-align: left;
+  }
+
+  th[scope='row'] {
+    font-weight: 400;
+    position: sticky;
+    left: 0;
+    min-width: 150px;
+    background: var(--bg-card);
+  }
+
+  &__name {
+    display: block;
+    font-weight: 600;
+  }
+
+  th small {
+    display: block;
+    max-width: 220px;
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+    @include truncate;
+  }
+
+  &__runs {
+    font-weight: 700;
+  }
+
+  tfoot td {
+    text-align: left;
+    font-weight: 600;
+  }
+}
+
+.squads {
+  display: grid;
+  gap: var(--sp-5);
+
+  @include md {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  h3 {
+    margin-bottom: var(--sp-3);
+    font-size: var(--fs-lg);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 56px;
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+    }
+
+    strong {
+      display: block;
+      font-size: var(--fs-sm);
+    }
+
+    small {
+      display: block;
+      font-size: var(--fs-xs);
+      color: var(--text-muted);
+    }
+  }
+
+  &__avatar {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--bg-input);
+    font-size: var(--fs-xs);
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+}

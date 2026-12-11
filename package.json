@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:free-movies": "node scripts/buildFreeMovies.mjs",
+    "build:hindi-dubs": "node scripts/buildHindiDubs.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

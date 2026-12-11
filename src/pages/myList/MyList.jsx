@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
 import { IoClose } from 'react-icons/io5'
 import { removeFromMyList } from '../../store/librarySlice'
-import { selectMyList } from '../../store/selectors'
+import { selectIsLoggedIn, selectMyList } from '../../store/selectors'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import ContentWrapper from '../../components/contentWrapper/ContentWrapper'
 import PageHeader from '../../components/pageHeader/PageHeader'
 import MovieCard from '../../components/movieCard/MovieCard'
+import SignInPrompt from '../../components/signInPrompt/SignInPrompt'
 import { EmptyState } from '../../components/states/States'
 import '../../components/titleGrid/style.scss'
 import './style.scss'
@@ -34,7 +35,7 @@ const Section = ({ title, items, onRemove }) =>
         {items.map((item) => (
           <div key={`${item.mediaType}:${item.id}`} className="myList__item">
             <MovieCard data={item} showList={false} />
-            <button type="button" className="myList__remove" aria-label={`Remove ${item.title} from My List`} onClick={() => onRemove(item)}>
+            <button type="button" className="myList__remove" aria-label={`Remove ${item.title} from Favourites`} onClick={() => onRemove(item)}>
               <IoClose />
             </button>
           </div>
@@ -43,8 +44,10 @@ const Section = ({ title, items, onRemove }) =>
     </section>
   ) : null
 
+/** Favourites: the titles the signed-in viewer chose to save. Watch history lives on its own page. */
 const MyList = () => {
-  useDocumentTitle('My List')
+  useDocumentTitle('Favourites')
+  const isLoggedIn = useSelector(selectIsLoggedIn)
   const list = useSelector(selectMyList)
   const dispatch = useDispatch()
   const [filter, setFilter] = useState('all')
@@ -55,9 +58,20 @@ const MyList = () => {
     return { movies: sorted.filter((t) => t.mediaType === 'movie'), shows: sorted.filter((t) => t.mediaType === 'tv') }
   }, [list, sort])
 
+  if (!isLoggedIn) {
+    return (
+      <div className="pageBody">
+        <PageHeader title="Favourites" />
+        <ContentWrapper>
+          <SignInPrompt title="Sign in to see your Favourites" message="Favourites are saved to your account, so you need to sign in to add titles and see them here." />
+        </ContentWrapper>
+      </div>
+    )
+  }
+
   return (
     <div className="pageBody">
-      <PageHeader title="My List" intro={list.length ? `${list.length} saved ${list.length === 1 ? 'title' : 'titles'}, stored on this device.` : undefined}>
+      <PageHeader title="Favourites" intro={list.length ? `${list.length} saved ${list.length === 1 ? 'title' : 'titles'} in your account on this device. What you have watched is in Watch history.` : undefined}>
         {list.length > 0 && (
           <div className="myList__controls">
             <div className="chipRow" role="group" aria-label="Show">
@@ -69,7 +83,7 @@ const MyList = () => {
             </div>
             <label className="myList__sort">
               <span className="srOnly">Sort by</span>
-              <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort My List">
+              <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort Favourites">
                 <option value="added">Recently added</option>
                 <option value="title">Title A–Z</option>
                 <option value="year">Release year</option>
@@ -81,8 +95,8 @@ const MyList = () => {
       <ContentWrapper>
         {list.length === 0 ? (
           <EmptyState
-            title="Your list is empty"
-            message="Tap the + on any movie or show to save it here for later."
+            title="No favourites yet"
+            message="Tap the heart on any movie or show to save it to your account."
             action={
               <Link to="/movies" className="btn btn--primary">
                 Browse movies
@@ -94,7 +108,7 @@ const MyList = () => {
             {filter !== 'tv' && <Section title="Movies" items={movies} onRemove={(item) => dispatch(removeFromMyList(item))} />}
             {filter !== 'movie' && <Section title="TV Shows" items={shows} onRemove={(item) => dispatch(removeFromMyList(item))} />}
             {((filter === 'movie' && !movies.length) || (filter === 'tv' && !shows.length)) && (
-              <EmptyState title={`No ${filter === 'movie' ? 'movies' : 'shows'} saved yet`} message="Switch the filter to see everything in your list." />
+              <EmptyState title={`No ${filter === 'movie' ? 'movies' : 'shows'} saved yet`} message="Switch the filter to see everything in your Favourites." />
             )}
           </>
         )}

@@ -1,7 +1,7 @@
 import { fetchData } from '../utils/api'
 import { todayISO, addDaysISO, addYearsISO } from '../utils/dates'
 import { IN_OTT_PROVIDERS } from '../config/languages'
-import { normalizeList, sortTitles, mergeTitles, dedupeTitles } from './normalize'
+import { normalizeList, sortTitles, dedupeTitles } from './normalize'
 
 export const SORT_OPTIONS = [
   { value: 'latest', label: 'Latest' },
@@ -121,21 +121,6 @@ export const discoverTitles = async (options = {}, fetchOptions = {}) => {
     page: data.page || 1,
     totalPages: Math.min(data.total_pages || 1, 500),
     totalResults: data.total_results || 0,
-  }
-}
-
-/** Fetches the same page from several languages and merges them into one correctly ordered list. */
-export const discoverAcrossLanguages = async (languages, options = {}, fetchOptions = {}) => {
-  const settled = await Promise.allSettled(
-    languages.map((language) => discoverTitles({ ...options, language }, fetchOptions))
-  )
-  const ok = settled.filter((s) => s.status === 'fulfilled').map((s) => s.value)
-  if (!ok.length) throw settled.find((s) => s.status === 'rejected')?.reason || new Error('No results')
-  return {
-    results: mergeTitles([], ok.flatMap((r) => r.results), options.sort || 'popularity'),
-    page: Math.max(...ok.map((r) => r.page)),
-    totalPages: Math.max(...ok.map((r) => r.totalPages)),
-    totalResults: ok.reduce((sum, r) => sum + r.totalResults, 0),
   }
 }
 

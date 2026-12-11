@@ -20,7 +20,7 @@ const describe = (item, entry) => {
 const ContinueCard = ({ item, onRemove }) => {
   const { entry } = item
   const next = entry.completed ? entry.next : null
-  const to = watchPath(item.mediaType, item.id, next ? { season: next.season, episode: next.episode } : item.mediaType === 'tv' ? { season: entry.season, episode: entry.episode } : {})
+  const to = watchPath(item.mediaType, item.id, next ? { season: next.season, episode: next.episode } : item.mediaType === 'tv' ? { season: entry.season, episode: entry.episode } : { audio: entry.audio || undefined })
   return (
     <div className="continueCard">
       <MovieCard data={item} variant="landscape" to={to} progress={next ? 0 : entry.percent} subtitle={describe(item, entry)} showRating={false} showList={false} />

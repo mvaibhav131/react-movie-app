@@ -164,6 +164,29 @@
     }
   }
 
+  &__audio {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+
+    .chip small {
+      font-size: var(--fs-2xs);
+      opacity: 0.75;
+    }
+
+    .chip:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  &__audioLabel {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
   &__actions {
     display: flex;
     flex-wrap: wrap;

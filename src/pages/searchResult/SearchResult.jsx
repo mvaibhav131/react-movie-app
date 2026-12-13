@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { addSearchTerm } from '../../store/librarySlice'
 import { selectSearchHistory } from '../../store/selectors'
 import { searchTitles } from '../../services/discover'
+import { parseSearchQuery, titleSimilarity } from '../../services/searchQuery'
 import { languageLabel } from '../../config/languages'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import useInfiniteTitles from '../../hooks/useInfiniteTitles'
@@ -46,6 +47,14 @@ const SearchResult = () => {
     [list.items, type, lang]
   )
 
+  const { title: searchText, year } = useMemo(() => parseSearchQuery(query), [query])
+  // Nothing is named like what was typed, so these are the nearest spellings rather than exact matches.
+  const closest = list.items.length > 0 && !list.items.some((t) => titleSimilarity(searchText, t.title) >= 0.9)
+  const intro =
+    !list.loading && !list.error
+      ? `${items.length}${list.hasMore ? '+' : ''} ${items.length === 1 ? 'title' : 'titles'} found${year ? ` · released in ${year}` : ''}${closest ? ' · closest matches' : ''}`
+      : undefined
+
   const setFilter = (key, value) => {
     const next = new URLSearchParams(params)
     if (value && value !== 'all') next.set(key, value)
@@ -56,7 +65,7 @@ const SearchResult = () => {
   if (!query) {
     return (
       <div className="pageBody">
-        <PageHeader title="Search" intro="Find movies, TV shows and web series. Press / anywhere to open search." />
+        <PageHeader title="Search" intro="Find movies, TV shows and web series. Press / anywhere to open search, where you can also say a title with the mic." />
         <ContentWrapper>
           {history.length > 0 ? (
             <div className="chipRow" aria-label="Recent searches">
@@ -76,7 +85,7 @@ const SearchResult = () => {
 
   return (
     <div className="pageBody">
-      <PageHeader title={`Results for “${query}”`} intro={!list.loading && !list.error ? `${items.length}${list.hasMore ? '+' : ''} ${items.length === 1 ? 'title' : 'titles'} found` : undefined}>
+      <PageHeader title={`Results for “${query}”`} intro={intro}>
         <div className="chipRow" role="group" aria-label="Filter results">
           {TYPES.map((t) => (
             <button key={t.value} type="button" className="chip" aria-pressed={type === t.value} onClick={() => setFilter('type', t.value)}>
@@ -97,7 +106,7 @@ const SearchResult = () => {
           {...list}
           items={items}
           emptyTitle={`No results for “${query}”`}
-          emptyMessage="Check the spelling, try a shorter title, or remove the filters."
+          emptyMessage={year ? `Nothing released in ${year} matches “${searchText}”. Check the spelling or try without the year.` : 'Check the spelling, try a shorter title, or remove the filters.'}
         />
       </ContentWrapper>
     </div>

@@ -60,6 +60,10 @@ Everything else shows its trailer, and **Watch Now** opens the title on the play
 
 **Audio language.** TMDB keeps one id per film, so a Hindi dub has no id of its own. The film page shows an **Audio** picker (original language first, then each dub that is known) and carries the choice as `?audio=hi`: in the app's own links (`/movie/<id>?audio=hi`, `/watch/movie/<id>?audio=hi`) and in the **Watch Now** link to `VITE_WATCH_URL` (`<VITE_WATCH_URL>/watch/movie/<id>?audio=hi`). In the app, the player prefers the upload in that audio and otherwise the original-language upload over a dub, with a notice when it has to fall back. The other site has to read `?audio` itself.
 
+## Search
+
+The search overlay forgives spelling: `bahibali` finds Bahubali and `kgff` finds K.G.F. TMDB itself only matches exact words, so when a query has few close matches, likely misspellings of it are searched too and everything is ranked by closeness (`src/services/searchQuery.js`). A year at the end limits results to that year (`ghatak 2025`, `war (2019)`), using TMDB's release-year filter for films and first-air year for shows; a year with no match gives no results rather than other years. The mic button next to the box searches by voice through the browser's speech recognition (Chrome, Edge and Safari; it is hidden where the browser has none) and needs microphone permission.
+
 ## Cricket
 
 The Live page lists scores and fixtures (TheSportsDB, or CricAPI with a key) and, with a YouTube key, plays the free live streams, replays and highlights that official channels publish (ICC, cricket.com.au, Sri Lanka Cricket, Cricket South Africa, Bangladesh Cricket, Mumbai Indians). Matches whose rights belong to a broadcaster, such as the IPL, link to that broadcaster; they are not streamed here.

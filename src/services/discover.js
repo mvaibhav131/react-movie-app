@@ -1,7 +1,8 @@
-import { fetchData } from '../utils/api'
+import { fetchData, isAbortError } from '../utils/api'
 import { todayISO, addDaysISO, addYearsISO } from '../utils/dates'
 import { IN_OTT_PROVIDERS } from '../config/languages'
 import { normalizeList, sortTitles, dedupeTitles } from './normalize'
+import { MATCH_FLOOR, fuzzyQueries, parseSearchQuery, rankByMatch, titleSimilarity } from './searchQuery'
 
 export const SORT_OPTIONS = [
   { value: 'latest', label: 'Latest' },
@@ -135,16 +136,84 @@ export const fetchList = async (path, params = {}, fetchOptions = {}, fallbackTy
   }
 }
 
-export const searchTitles = async (query, { page = 1, mediaType = 'multi', signal } = {}) => {
-  const q = query.trim()
-  if (!q) return { results: [], page: 1, totalPages: 0, totalResults: 0 }
-  const data = await fetchData(`/search/${mediaType}`, { query: q, page, include_adult: false }, { signal })
-  return {
-    results: normalizeList(data.results, mediaType === 'multi' ? undefined : mediaType, { requirePoster: false }),
-    page: data.page || 1,
-    totalPages: data.total_pages || 0,
-    totalResults: data.total_results || 0,
+const YEAR_PARAM = { movie: 'primary_release_year', tv: 'first_air_date_year' }
+/** Typed text with fewer than this many near-exact matches also gets its likely misspellings searched. */
+const ENOUGH_CLOSE_MATCHES = 3
+const CLOSE_MATCH = 0.9
+const FUZZY_VARIANTS = 14
+
+/**
+ * One TMDB search. A year limits movies to that release year and shows to that first-air year; multi search
+ * has no year filter, so both kinds are searched and merged.
+ */
+const searchOnce = async (text, { year, page, mediaType, signal }) => {
+  const base = { query: text, page, include_adult: false }
+  if (!year) {
+    const data = await fetchData(`/search/${mediaType}`, base, { signal })
+    return {
+      list: normalizeList(data.results, mediaType === 'multi' ? undefined : mediaType, { requirePoster: false }),
+      page: data.page || 1,
+      totalPages: data.total_pages || 0,
+      totalResults: data.total_results || 0,
+    }
   }
+  const kinds = mediaType === 'multi' ? ['movie', 'tv'] : [mediaType]
+  const pages = await Promise.all(
+    kinds.map((kind) =>
+      fetchData(`/search/${kind}`, { ...base, [YEAR_PARAM[kind]]: year }, { signal }).catch((error) => {
+        // a kind that has run out of pages just has nothing more to add
+        if (page === 1 || isAbortError(error)) throw error
+        return null
+      })
+    )
+  )
+  const rows = pages.flatMap((data, i) => (data?.results || []).map((row) => ({ ...row, media_type: kinds[i] })))
+  return {
+    list: sortTitles(normalizeList(rows, undefined, { requirePoster: false }).filter((t) => t.year === year), 'popularity'),
+    page,
+    totalPages: Math.max(0, ...pages.map((data) => data?.total_pages || 0)),
+    totalResults: pages.reduce((sum, data) => sum + (data?.total_results || 0), 0),
+  }
+}
+
+/**
+ * Search that forgives spelling and understands a year ("ghatak 2025" only lists 2025 releases).
+ * TMDB itself only finds exact words, so when the typed text has too few close matches the likely
+ * misspellings of it are searched as well, and everything is ranked by closeness to what was typed.
+ * A year that matches nothing is retried as part of the title, in case the number belongs to the name.
+ */
+export const searchTitles = async (query, { page = 1, mediaType = 'multi', signal, fuzzy = true } = {}) => {
+  const raw = query.trim()
+  if (!raw) return { results: [], page: 1, totalPages: 0, totalResults: 0, fuzzy: false }
+  const { title, year } = parseSearchQuery(raw)
+  const options = { year, page, mediaType, signal }
+
+  let found = await searchOnce(title, options)
+  if (!found.list.length && year && page === 1) found = await searchOnce(raw, { ...options, year: null })
+  let { list } = found
+  let corrected = false
+
+  const closeMatches = () => list.filter((t) => titleSimilarity(title, t.title) >= CLOSE_MATCH).length
+  if (fuzzy && page === 1 && title.length >= 4 && closeMatches() < ENOUGH_CLOSE_MATCHES) {
+    const lists = await Promise.all(
+      fuzzyQueries(title, FUZZY_VARIANTS).map((variant) =>
+        searchOnce(variant, options).then(
+          (res) => res.list,
+          (error) => {
+            if (isAbortError(error)) throw error
+            return []
+          }
+        )
+      )
+    )
+    const close = lists.flat().filter((t) => titleSimilarity(title, t.title) >= MATCH_FLOOR)
+    if (close.length) {
+      list = rankByMatch(dedupeTitles([...list, ...close]), title)
+      corrected = true
+    }
+  }
+
+  return { results: list, page: found.page, totalPages: Math.max(found.totalPages, list.length ? 1 : 0), totalResults: Math.max(found.totalResults, list.length), fuzzy: corrected }
 }
 
 /**

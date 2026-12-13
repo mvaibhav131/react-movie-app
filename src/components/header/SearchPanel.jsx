@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
-import { IoClose, IoSearchOutline, IoTimeOutline, IoArrowBack, IoTrashOutline } from 'react-icons/io5'
+import { IoClose, IoSearchOutline, IoTimeOutline, IoArrowBack, IoTrashOutline, IoMic, IoMicOutline } from 'react-icons/io5'
 import { addSearchTerm, clearSearchHistory, removeSearchTerm } from '../../store/librarySlice'
 import { selectSearchHistory } from '../../store/selectors'
 import { searchTitles } from '../../services/discover'
@@ -11,11 +11,12 @@ import useAsync from '../../hooks/useAsync'
 import useDebouncedValue from '../../hooks/useDebouncedValue'
 import useFocusTrap from '../../hooks/useFocusTrap'
 import useScrollLock from '../../hooks/useScrollLock'
+import useVoiceSearch from '../../hooks/useVoiceSearch'
 import Img from '../lazyLoadImage/Img'
 
 const MIN_CHARS = 2
 
-/** Instant search with debounced suggestions, recent searches and combobox keyboard support. */
+/** Instant search with debounced suggestions, recent searches, voice input and combobox keyboard support. */
 const SearchPanel = ({ open, onClose }) => {
   const navigate = useNavigate()
   const dispatch = useDispatch()
@@ -26,6 +27,7 @@ const SearchPanel = ({ open, onClose }) => {
   const listId = useId()
   const term = query.trim()
   const debounced = useDebouncedValue(term, 300)
+  const voice = useVoiceSearch((text) => setQuery(text))
 
   useScrollLock(open)
   useFocusTrap(panelRef, open, onClose)
@@ -38,6 +40,11 @@ const SearchPanel = ({ open, onClose }) => {
     setActive(-1)
   }, [debounced, open])
 
+  const stopListening = voice.stop
+  useEffect(() => {
+    if (!open) stopListening()
+  }, [open, stopListening])
+
   if (!open) return null
 
   const showHistory = term.length < MIN_CHARS
@@ -47,6 +54,7 @@ const SearchPanel = ({ open, onClose }) => {
   const submit = (value) => {
     const q = value.trim()
     if (!q) return
+    voice.stop()
     dispatch(addSearchTerm(q))
     onClose()
     navigate(`/search/${encodeURIComponent(q)}`)
@@ -57,6 +65,7 @@ const SearchPanel = ({ open, onClose }) => {
       submit(option.value)
       return
     }
+    voice.stop()
     dispatch(addSearchTerm(term))
     onClose()
     navigate(`/${option.title.mediaType}/${option.title.id}`)
@@ -105,6 +114,17 @@ const SearchPanel = ({ open, onClose }) => {
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onKeyDown}
           />
+          {voice.supported && (
+            <button
+              type="button"
+              className={`searchPanel__mic ${voice.listening ? 'isListening' : ''}`}
+              aria-label={voice.listening ? 'Stop listening' : 'Search by voice'}
+              aria-pressed={voice.listening}
+              onClick={voice.toggle}
+            >
+              {voice.listening ? <IoMic /> : <IoMicOutline />}
+            </button>
+          )}
           {query && (
             <button type="button" className="searchPanel__clear" aria-label="Clear search" onClick={() => setQuery('')}>
               <IoClose />
@@ -113,6 +133,16 @@ const SearchPanel = ({ open, onClose }) => {
         </div>
 
         <div className="searchPanel__body">
+          {voice.listening && (
+            <p className="searchPanel__hint searchPanel__hint--voice" role="status">
+              Listening… say a movie or show name
+            </p>
+          )}
+          {!voice.listening && voice.error && (
+            <p className="searchPanel__hint" role="alert">
+              {voice.error}
+            </p>
+          )}
           {showHistory && history.length > 0 && (
             <div className="searchPanel__label">
               <span>Recent searches</span>

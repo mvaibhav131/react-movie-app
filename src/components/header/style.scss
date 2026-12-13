@@ -388,13 +388,24 @@
     }
   }
 
-  &__clear {
+  &__clear,
+  &__mic {
     display: grid;
     place-items: center;
     width: 44px;
     height: 44px;
     font-size: 20px;
     color: var(--text-muted);
+  }
+
+  &__mic {
+    border-radius: 50%;
+
+    &.isListening {
+      color: var(--accent);
+      background: var(--accent-soft);
+      animation: micPulse 1.2s ease-in-out infinite;
+    }
   }
 
   &__body {
@@ -435,6 +446,11 @@
     padding: 16px 12px;
     font-size: var(--fs-sm);
     color: var(--text-muted);
+
+    &--voice {
+      color: var(--accent);
+      font-weight: 600;
+    }
   }
 
   &__list {
@@ -619,6 +635,16 @@
         color: var(--accent);
       }
     }
+  }
+}
+
+@keyframes micPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--accent-soft);
+  }
+  50% {
+    box-shadow: 0 0 0 8px transparent;
   }
 }
 

@@ -62,7 +62,7 @@ Everything else shows its trailer, and **Watch Now** opens the title on the play
 
 ## Search
 
-The search overlay forgives spelling: `bahibali` finds Bahubali and `kgff` finds K.G.F. TMDB itself only matches exact words, so when a query has few close matches, likely misspellings of it are searched too and everything is ranked by closeness (`src/services/searchQuery.js`). A year at the end limits results to that year (`ghatak 2025`, `war (2019)`), using TMDB's release-year filter for films and first-air year for shows; a year with no match gives no results rather than other years. The mic button next to the box searches by voice through the browser's speech recognition (Chrome, Edge and Safari; it is hidden where the browser has none) and needs microphone permission.
+The search overlay forgives spelling: `bahibali` finds Bahubali and `kgff` finds K.G.F. TMDB itself only matches exact words, so when a query has few close matches, likely misspellings of it are searched too and everything is ranked by closeness (`src/services/searchQuery.js`). A year at the end limits results to that year (`ghatak 2025`, `war (2019)`), using TMDB's release-year filter for films and first-air year for shows; a year with no match gives no results rather than other years. The mic button in the search box searches by voice through the browser's speech recognition (Chrome, Edge and Safari; it is hidden where the browser has none) and needs microphone permission. Every search box has it: the main search overlay, YouTube Movies, each language page (Marathi, South Indian, Hollywood) and Music. They share `src/components/searchField`.
 
 ## Cricket
 

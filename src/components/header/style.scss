@@ -638,16 +638,6 @@
   }
 }
 
-@keyframes micPulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 var(--accent-soft);
-  }
-  50% {
-    box-shadow: 0 0 0 8px transparent;
-  }
-}
-
 @keyframes drawerIn {
   from {
     transform: translateX(-100%);

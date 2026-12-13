@@ -1,15 +1,13 @@
 import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { IoClose, IoSearchOutline } from 'react-icons/io5'
 import { FREE_LANGUAGES, freeMovieToTitle, listFreeMovies } from '../../services/freeMovies'
 import useDebouncedValue from '../../hooks/useDebouncedValue'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import useInfiniteTitles from '../../hooks/useInfiniteTitles'
 import ContentWrapper from '../../components/contentWrapper/ContentWrapper'
 import PageHeader from '../../components/pageHeader/PageHeader'
+import SearchField from '../../components/searchField/SearchField'
 import TitleGrid from '../../components/titleGrid/TitleGrid'
-import './style.scss'
-
 const PAGE_SIZE = 24
 const DEFAULT_LANGUAGE = 'hi'
 
@@ -45,15 +43,7 @@ const FreeMovies = () => {
   return (
     <div className="pageBody freePage">
       <PageHeader eyebrow="YouTube" title="YouTube Movies" intro="Full-length films from official YouTube channels. Pick one and it plays right here, newest first.">
-        <label className="freePage__search">
-          <IoSearchOutline aria-hidden="true" />
-          <input type="search" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Search YouTube movies" aria-label="Search YouTube movies" />
-          {input && (
-            <button type="button" aria-label="Clear search" onClick={() => setInput('')}>
-              <IoClose />
-            </button>
-          )}
-        </label>
+        <SearchField value={input} onValueChange={setInput} placeholder="Search YouTube movies" />
         <div className="chipRow" role="group" aria-label="Language">
           <button type="button" className="chip" aria-pressed={!language} onClick={() => setLanguage('')}>
             All

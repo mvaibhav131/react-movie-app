@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useDispatch, useSelector } from 'react-redux'
-import { IoClose, IoOpenOutline, IoPlay, IoSearchOutline, IoTrashOutline } from 'react-icons/io5'
+import { IoOpenOutline, IoPlay, IoTrashOutline } from 'react-icons/io5'
 import { deletePlaylist } from '../../store/librarySlice'
 import { selectMusicLibrary } from '../../store/selectors'
 import { BHAKTI_CATEGORIES, BHAKTI_VIEW, MUSIC_CATEGORIES, MUSIC_CHANNELS, MUSIC_LANGUAGES, languageCategories } from '../../config/music'
@@ -11,6 +11,7 @@ import useDebouncedValue from '../../hooks/useDebouncedValue'
 import useDocumentTitle from '../../hooks/useDocumentTitle'
 import ContentWrapper from '../../components/contentWrapper/ContentWrapper'
 import PageHeader from '../../components/pageHeader/PageHeader'
+import SearchField from '../../components/searchField/SearchField'
 import Carousel from '../../components/carousel/Carousel'
 import LazySection from '../../components/lazySection/LazySection'
 import TrackCard from '../../components/trackCard/TrackCard'
@@ -169,15 +170,7 @@ const Music = () => {
     <div className="pageBody">
       <PageHeader eyebrow="Music" title="HD Music Videos" intro="Latest movie songs first, then trending, hits, romantic, party and Bhakti. Official music videos from the labels' own channels, played through YouTube's embedded player.">
         {configured && (
-          <label className="music__search">
-            <IoSearchOutline aria-hidden="true" />
-            <input type="search" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Search songs, artists or movies" aria-label="Search music" />
-            {input && (
-              <button type="button" aria-label="Clear search" onClick={() => setInput('')}>
-                <IoClose />
-              </button>
-            )}
-          </label>
+          <SearchField value={input} onValueChange={setInput} placeholder="Search songs, artists or movies" label="Search music" />
         )}
         <div className="chipRow" role="group" aria-label="Language">
           <button type="button" className="chip" aria-pressed={!language && !bhakti} onClick={() => setParam('lang', 'all')}>

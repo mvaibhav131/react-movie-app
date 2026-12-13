@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { IoClose, IoSearchOutline } from 'react-icons/io5'
 import { GENRE } from '../../config/languages'
 import { discoverTitles, recentWindow, searchWithinLanguage } from '../../services/discover'
 import { freeMovieToTitle, listFreeMovies } from '../../services/freeMovies'
@@ -9,6 +8,7 @@ import useAsync from '../../hooks/useAsync'
 import useDebouncedValue from '../../hooks/useDebouncedValue'
 import useInfiniteTitles from '../../hooks/useInfiniteTitles'
 import ContentWrapper from '../contentWrapper/ContentWrapper'
+import SearchField from '../searchField/SearchField'
 import SwitchTab from '../switchTabs/SwitchTab'
 import TitleGrid from '../titleGrid/TitleGrid'
 import { EmptyState, ErrorState } from '../states/States'
@@ -124,23 +124,7 @@ const LanguageHub = ({ language, label, freeTab = false, dubTab = false, focus =
 
   return (
     <ContentWrapper className="langHub">
-      <div className="langHub__search">
-        <IoSearchOutline aria-hidden="true" />
-        <input
-          type="search"
-          inputMode="search"
-          enterKeyHint="search"
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          placeholder={`Search ${label} movies`}
-          aria-label={`Search ${label} movies`}
-        />
-        {input && (
-          <button type="button" aria-label="Clear search" onClick={() => setInput('')}>
-            <IoClose />
-          </button>
-        )}
-      </div>
+      <SearchField value={input} onValueChange={setInput} placeholder={`Search ${label} movies`} />
 
       {!free && (
         <div className="chipRow" role="group" aria-label="Genres">

@@ -8,6 +8,7 @@ import { languageLabel } from '../../../config/languages'
 import { formatRating } from '../../../utils/format'
 import { isUpcoming } from '../../../utils/dates'
 import { selectGenres } from '../../../store/selectors'
+import { isSlowConnection } from '../../../utils/network'
 import useAsync from '../../../hooks/useAsync'
 import useMediaQuery from '../../../hooks/useMediaQuery'
 import useFreeMovieIds from '../../../hooks/useFreeMovieIds'
@@ -26,11 +27,13 @@ const HeroBanner = () => {
   const genres = useSelector(selectGenres)
   const freeIds = useFreeMovieIds()
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  // On a slow connection only the visible slide is loaded and the carousel stays put, instead of fetching a new big image every few seconds.
+  const [slow] = useState(isSlowConnection)
   const slides = useMemo(() => (data?.results || []).filter((t) => t.backdropPath && t.overview).slice(0, MAX_SLIDES), [data])
   const [index, setIndex] = useState(0)
   const [hovered, setHovered] = useState(false)
   const [hidden, setHidden] = useState(false)
-  const [visited, setVisited] = useState(() => new Set([0, 1]))
+  const [visited, setVisited] = useState(() => new Set(slow ? [0] : [0, 1]))
   const touchStart = useRef(null)
 
   const goTo = useCallback(
@@ -38,9 +41,12 @@ const HeroBanner = () => {
       if (!slides.length) return
       const target = (next + slides.length) % slides.length
       setIndex(target)
-      setVisited((prev) => new Set(prev).add(target).add((target + 1) % slides.length))
+      setVisited((prev) => {
+        const seen = new Set(prev).add(target)
+        return slow ? seen : seen.add((target + 1) % slides.length)
+      })
     },
-    [slides.length]
+    [slides.length, slow]
   )
 
   useEffect(() => {
@@ -49,7 +55,7 @@ const HeroBanner = () => {
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [])
 
-  const rotating = slides.length > 1 && !hovered && !hidden && !reducedMotion
+  const rotating = slides.length > 1 && !hovered && !hidden && !reducedMotion && !slow
   useEffect(() => {
     if (!rotating) return undefined
     const timer = setInterval(() => goTo(index + 1), ROTATE_MS)

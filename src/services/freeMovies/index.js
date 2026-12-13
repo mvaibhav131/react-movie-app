@@ -1,5 +1,6 @@
 import { FREE_MOVIES_URL } from '../../config/env'
 import { validDate } from '../../utils/dates'
+import { fetchWithTimeout } from '../../utils/http'
 import { normalizeTitle } from '../normalize'
 
 /**
@@ -51,7 +52,7 @@ let failedAt = 0
 export const loadFreeMovies = async ({ force = false } = {}) => {
   if (cache && !force) return cache
   if (!force && failedAt && Date.now() - failedAt < RETRY_AFTER_MS) return { generatedAt: '', movies: [] }
-  cache = fetch(FREE_MOVIES_URL, { cache: 'no-cache' })
+  cache = fetchWithTimeout(FREE_MOVIES_URL, { cache: 'no-cache' })
     .then((res) => {
       if (!res.ok) throw new Error(`Free movie index request failed (${res.status})`)
       return res.json()

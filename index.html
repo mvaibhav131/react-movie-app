@@ -11,14 +11,29 @@
     <link rel="preconnect" href="https://api.themoviedb.org" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Loaded without blocking the first paint: the page shows in the system font and switches to Poppins once it arrives, so a slow or blocked font server cannot leave a blank screen. -->
     <link
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    </noscript>
     <title>VM Flix</title>
     <style>
       html { background: #0b0f19; }
       html[data-theme='light'] { background: #f5f6fa; }
+      /* Splash shown by the HTML itself, before any script has loaded; React replaces it on the first render. */
+      #boot { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; color: #f4f6fb; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+      html[data-theme='light'] #boot { color: #111827; }
+      .boot__mark { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; }
+      .boot__mark b { background: linear-gradient(135deg, #ff2e63, #ff8a00); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .boot__bar { width: 120px; height: 3px; border-radius: 3px; background: rgba(127, 127, 127, 0.25); overflow: hidden; }
+      .boot__bar i { display: block; width: 40%; height: 100%; border-radius: 3px; background: linear-gradient(135deg, #ff2e63, #ff8a00); animation: boot 1.1s ease-in-out infinite; }
+      @keyframes boot { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+      @media (prefers-reduced-motion: reduce) { .boot__bar i { animation: none; width: 100%; } }
     </style>
     <script>
       try {
@@ -28,7 +43,12 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot" role="status" aria-label="Loading VM Flix">
+        <div class="boot__mark">VM<b>Flix</b></div>
+        <div class="boot__bar"><i></i></div>
+      </div>
+    </div>
     <noscript>VM Flix needs JavaScript enabled to run.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>

@@ -1,5 +1,6 @@
 import { HINDI_DUBS_URL } from '../../config/env'
 import { validDate } from '../../utils/dates'
+import { fetchWithTimeout } from '../../utils/http'
 import { listHindiDubbed } from '../freeMovies'
 import { normalizeTitle } from '../normalize'
 import { HINDI_DUB_LANGUAGES } from './evidence'
@@ -53,7 +54,7 @@ let failedAt = 0
 export const loadHindiDubs = async ({ force = false } = {}) => {
   if (cache && !force) return cache
   if (!force && failedAt && Date.now() - failedAt < RETRY_AFTER_MS) return EMPTY_INDEX
-  cache = fetch(HINDI_DUBS_URL, { cache: 'no-cache' })
+  cache = fetchWithTimeout(HINDI_DUBS_URL, { cache: 'no-cache' })
     .then((res) => {
       if (!res.ok) throw new Error(`Hindi dub index request failed (${res.status})`)
       return res.json()

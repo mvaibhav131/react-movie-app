@@ -1,4 +1,6 @@
 import { TMDB_API_BASE, TMDB_TOKEN, TMDB_IMAGE_BASE } from '../config/env'
+import { fetchWithTimeout } from './http'
+import { isSlowConnection } from './network'
 
 export class ApiError extends Error {
   constructor(message, { status = 0, code = 'API_ERROR' } = {}) {
@@ -11,10 +13,14 @@ export class ApiError extends Error {
 
 const DEFAULT_TTL = 5 * 60 * 1000
 const MAX_CACHE_ENTRIES = 300
+/** A request that has not answered by now is stalled, not slow: give up on it and try again on a fresh connection. */
+const REQUEST_TIMEOUT_MS = 10_000
+const MAX_TIMEOUTS = 2
 const cache = new Map()
 const inflight = new Map()
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 
 const buildUrl = (path, params) => {
   const url = new URL(TMDB_API_BASE + path)
@@ -49,10 +55,12 @@ const withSignal = (promise, signal) => {
 
 const requestWithRetry = async (url, retries = 2) => {
   let lastError
+  let timeouts = 0
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     try {
-      const response = await fetch(url, {
+      const response = await fetchWithTimeout(url, {
         headers: { Authorization: `Bearer ${TMDB_TOKEN}`, Accept: 'application/json' },
+        timeoutMs: REQUEST_TIMEOUT_MS,
       })
       if (response.ok) return await response.json()
       if (response.status === 401) {
@@ -68,8 +76,12 @@ const requestWithRetry = async (url, retries = 2) => {
       await sleep(retryAfter > 0 ? Math.min(retryAfter, 5) * 1000 : 400 * 3 ** attempt)
     } catch (error) {
       if (error instanceof ApiError && !(error.status === 429 || error.status >= 500)) throw error
-      lastError = error instanceof ApiError ? error : new ApiError('Network error. Check your connection.', { code: 'NETWORK' })
-      if (attempt === retries) throw lastError
+      const timedOut = error?.code === 'TIMEOUT'
+      if (timedOut) timeouts += 1
+      lastError = error instanceof ApiError ? error : timedOut ? new ApiError('The connection is too slow right now. Please try again.', { code: 'TIMEOUT' }) : new ApiError('Network error. Check your connection.', { code: 'NETWORK' })
+      if (attempt === retries || timeouts >= MAX_TIMEOUTS) throw lastError
+      // With no connection at all a retry cannot help, so say so right away.
+      if (!timedOut && !(error instanceof ApiError) && isOffline()) throw new ApiError('You’re offline. Reconnect and try again.', { code: 'OFFLINE' })
       await sleep(400 * 3 ** attempt)
     }
   }
@@ -113,12 +125,18 @@ export const isAbortError = (error) => error?.name === 'AbortError'
 
 const POSTER_SIZES = [185, 342, 500, 780]
 const BACKDROP_SIZES = [300, 780, 1280]
+// On a slow connection the biggest candidates are left out, so the browser picks a lighter file.
+const SLOW_POSTER_SIZES = [185, 342, 500]
+const SLOW_BACKDROP_SIZES = [300, 780]
+const LIGHTER_SIZE = { w1280: 'w780', w500: 'w342', original: 'w780' }
+
+const imageUrl = (path, size) => `${TMDB_IMAGE_BASE}/${size}${path}`
 
 /** @param {string | null | undefined} path @param {string} size e.g. "w342" | "original" */
-export const tmdbImage = (path, size = 'w342') => (path ? `${TMDB_IMAGE_BASE}/${size}${path}` : '')
+export const tmdbImage = (path, size = 'w342') => (path ? imageUrl(path, isSlowConnection() ? LIGHTER_SIZE[size] || size : size) : '')
 
 export const posterSrcSet = (path) =>
-  path ? POSTER_SIZES.map((w) => `${tmdbImage(path, `w${w}`)} ${w}w`).join(', ') : undefined
+  path ? (isSlowConnection() ? SLOW_POSTER_SIZES : POSTER_SIZES).map((w) => `${imageUrl(path, `w${w}`)} ${w}w`).join(', ') : undefined
 
 export const backdropSrcSet = (path) =>
-  path ? BACKDROP_SIZES.map((w) => `${tmdbImage(path, `w${w}`)} ${w}w`).join(', ') : undefined
+  path ? (isSlowConnection() ? SLOW_BACKDROP_SIZES : BACKDROP_SIZES).map((w) => `${imageUrl(path, `w${w}`)} ${w}w`).join(', ') : undefined

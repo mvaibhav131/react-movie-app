@@ -1,9 +1,10 @@
-import { useEffect, lazy, Suspense } from 'react'
+import { useEffect, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
-import { Toaster } from 'react-hot-toast'
+import toast, { Toaster } from 'react-hot-toast'
 import './App.scss'
 import { fetchData } from './utils/api'
+import lazy from './utils/lazyRetry'
 import { getGenres } from './store/homeSlice'
 import { isHeroRoute, isWatchRoute } from './config/routes'
 import Header from './components/header/Header'
@@ -112,6 +113,19 @@ const App = () => {
       .catch(() => {})
     return () => controller.abort()
   }, [dispatch])
+
+  // A connection that drops is easy to mistake for a broken app, so say what is going on.
+  useEffect(() => {
+    const offline = () => toast('You’re offline. Pages you opened before still work.', { id: 'network', duration: 6000 })
+    const online = () => toast.success('Back online', { id: 'network', duration: 2000 })
+    window.addEventListener('offline', offline)
+    window.addEventListener('online', online)
+    if (!navigator.onLine) offline()
+    return () => {
+      window.removeEventListener('offline', offline)
+      window.removeEventListener('online', online)
+    }
+  }, [])
 
   return (
     <BrowserRouter>

@@ -1,6 +1,7 @@
 import { YOUTUBE_API_KEY } from '../../config/env'
 import { channelsFor } from '../../config/music'
 import { local } from '../../utils/storage'
+import { fetchWithTimeout } from '../../utils/http'
 
 /**
  * @typedef {Object} Track
@@ -140,7 +141,7 @@ const call = async (path, params, signal) => {
   Object.entries({ ...params, key: YOUTUBE_API_KEY }).forEach(([k, v]) => url.searchParams.set(k, v))
   let res
   try {
-    res = await fetch(url, { signal })
+    res = await fetchWithTimeout(url, { signal })
   } catch (error) {
     if (error?.name === 'AbortError') throw error
     throw new MusicError('Couldn’t reach YouTube. Check your connection.', 'NETWORK')

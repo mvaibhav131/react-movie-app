@@ -1,5 +1,6 @@
 import { CATALOG_URL } from '../config/env'
 import { safeHttpsUrl } from '../utils/url'
+import { fetchWithTimeout } from '../utils/http'
 import { validDate } from '../utils/dates'
 
 /**
@@ -75,7 +76,7 @@ let failedAt = 0
 export const loadCatalog = async ({ force = false } = {}) => {
   if (cache && !force) return cache
   if (!force && failedAt && Date.now() - failedAt < RETRY_AFTER_MS) return { titles: [] }
-  cache = fetch(CATALOG_URL, { cache: 'no-cache' })
+  cache = fetchWithTimeout(CATALOG_URL, { cache: 'no-cache' })
     .then((res) => {
       if (!res.ok) throw new Error(`Catalogue request failed (${res.status})`)
       return res.json()

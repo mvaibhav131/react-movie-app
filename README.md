@@ -64,6 +64,17 @@ Everything else shows its trailer, and **Watch Now** opens the title on the play
 
 The search overlay forgives spelling: `bahibali` finds Bahubali and `kgff` finds K.G.F. TMDB itself only matches exact words, so when a query has few close matches, likely misspellings of it are searched too and everything is ranked by closeness (`src/services/searchQuery.js`). A year at the end limits results to that year (`ghatak 2025`, `war (2019)`), using TMDB's release-year filter for films and first-air year for shows; a year with no match gives no results rather than other years. The mic button in the search box searches by voice through the browser's speech recognition (Chrome, Edge and Safari; it is hidden where the browser has none) and needs microphone permission. Every search box has it: the main search overlay, YouTube Movies, each language page (Marathi, South Indian, Hollywood) and Music. They share `src/components/searchField`.
 
+## Slow and offline connections
+
+The app is built to open on a weak connection instead of waiting on it:
+
+- **First paint** doesn't wait for anything: the page shows a splash from the HTML itself, and the Poppins font loads without blocking, so a slow or blocked font server can't leave a blank screen.
+- **Timeouts.** A TMDB request that hasn't answered in 10 s is retried once and then fails with a clear message and a Retry button, instead of a spinner that never ends. The YouTube movie, Hindi dub and catalogue lists, Music and cricket videos have the same limit (`src/utils/http.js`). A dropped connection says "You're offline" at once.
+- **Service worker** (`public/sw.js`, production builds only). It saves the app files, TMDB data and images, so a second visit opens almost instantly and pages you've already opened keep working offline. Recent data (10 minutes for TMDB, 30 for the list files) is shown at once and refreshed in the background; older data is shown if the network hasn't answered within 3.5 s. Pages you've never opened can't load offline. Change `VERSION` in `sw.js` if you change what it saves. YouTube, video and live data are never touched.
+- **Lighter images.** When the browser reports data saver or a 2G/3G connection (Chrome, Edge, Android browsers), the largest image sizes are skipped and the home banner stops preloading and rotating (`src/utils/network.js`).
+- **Chunk retry.** A page's code that fails to download is retried before an error is shown (`src/utils/lazyRetry.js`).
+- `public/_headers` marks the hashed files in `/assets` as cacheable for a year on Netlify, so they aren't re-checked on every visit.
+
 ## Cricket
 
 The Live page lists scores and fixtures (TheSportsDB, or CricAPI with a key) and, with a YouTube key, plays the free live streams, replays and highlights that official channels publish (ICC, cricket.com.au, Sri Lanka Cricket, Cricket South Africa, Bangladesh Cricket, Mumbai Indians). Matches whose rights belong to a broadcaster, such as the IPL, link to that broadcaster; they are not streamed here.

@@ -5,6 +5,7 @@ import './index.scss'
 import App from './App.jsx'
 import { store } from './store/store.js'
 import { ThemeProvider } from './context/ThemeContext.jsx'
+import { registerServiceWorker } from './registerServiceWorker.js'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -15,3 +16,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </Provider>
   </StrictMode>
 )
+
+registerServiceWorker()

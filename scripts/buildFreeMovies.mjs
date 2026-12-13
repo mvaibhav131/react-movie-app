@@ -1,6 +1,8 @@
 /**
  * Builds public/free-movies.json: complete films that official YouTube channels publish for free,
  * matched to TMDB movies. The app plays them through YouTube's own embedded player.
+ * An upload whose title credits cast that is not in the matched film is refused, so a borrowed
+ * name cannot sneak a different film into the index.
  *
  *   npm run build:free-movies                       every channel in src/config/freeMovieChannels.js
  *   npm run build:free-movies -- --only=rajshri     only channels whose name contains "rajshri"
@@ -15,6 +17,7 @@ import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { FREE_MOVIE_CHANNELS } from '../src/config/freeMovieChannels.js'
 import { normalizeText } from '../src/utils/url.js'
+import { castContradictions, personsNamedInTitle } from '../src/services/freeMovies/verify.js'
 import {
   FILM_HINT,
   MAX_FEATURE_MINUTES,
@@ -152,6 +155,20 @@ const movieDetails = (id) => {
   return detailsCache.get(id)
 }
 
+const creditsCache = new Map()
+const personCache = new Map()
+
+const movieCredits = (id) => {
+  if (!creditsCache.has(id)) creditsCache.set(id, tmdb(`/movie/${id}/credits`, { language: 'en-US' }))
+  return creditsCache.get(id)
+}
+
+const searchPerson = (name) => {
+  const key = normalizeText(name)
+  if (!personCache.has(key)) personCache.set(key, tmdb('/search/person', { query: name, include_adult: 'false' }).then((res) => res?.results || []).catch(() => []))
+  return personCache.get(key)
+}
+
 /* ── YouTube listing ─────────────────────────────────────── */
 const blockedInIndia = (restriction) => !!restriction && (restriction.blocked?.includes('IN') || (restriction.allowed && !restriction.allowed.includes('IN')))
 
@@ -203,14 +220,26 @@ async function listFullMovies(channel) {
 }
 
 /* ── Matching ────────────────────────────────────────────── */
-async function resolveMovie(upload) {
+/**
+ * An upload that credits people who are not in the film's cast or crew is a different film wearing
+ * its name (YouTube is full of such uploads), so the match is refused. Without credits to check
+ * against, the match stands.
+ */
+const castFits = async (uploadTitle, movie, channel) => {
+  const credits = await movieCredits(movie.id).catch(() => null)
+  if (!credits || (credits.cast?.length || 0) < 3) return true
+  const groups = await personsNamedInTitle(uploadTitle, { filmTitle: movie.title, searchPerson, blocked: [channel] })
+  return !castContradictions(groups, credits).length
+}
+
+async function resolveMovie(upload, channel) {
   const parsed = parseVideoTitle(upload.title)
   for (const name of parsed.names) {
     const results = await searchMovies(name)
     const named = results.filter((r) => matchTitle(name, r) && yearFits(parsed.year, r.release_date)).slice(0, 6)
     const details = (await Promise.all(named.map((r) => movieDetails(r.id)))).filter(Boolean)
     const movie = pickMovie(name, parsed.year, details, upload.minutes)
-    if (movie) return { movie, dubbedHindi: parsed.dubbedHindi }
+    if (movie && (await castFits(upload.title, movie, channel))) return { movie, dubbedHindi: parsed.dubbedHindi }
   }
   return null
 }
@@ -250,7 +279,7 @@ const writeIndex = () => {
 for (const channel of channels) {
   try {
     const { found, scanned, rejected } = await listFullMovies(channel)
-    const matches = await mapPool(found, resolveMovie)
+    const matches = await mapPool(found, (upload) => resolveMovie(upload, channel.name))
     let matched = 0
     matches.forEach((match, i) => {
       if (!match) return

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { rankSources } from './ranking'
 import { parseHlsTracks } from './hlsTracks'
 import { markFailed, hasFailed, clearFailures } from './failures'
+import { clearReports, isReported, reportVideo } from './reports'
 import { sourcesFromFiles, titleMatches } from './providers/archiveProvider'
 
 vi.mock('./capabilities', () => ({ supportsSource: (s) => s.kind !== 'webm' }))
@@ -46,6 +47,30 @@ describe('failure memory', () => {
     markFailed(s)
     expect(hasFailed(s)).toBe(true)
     expect(hasFailed(src('y', 'mp4'))).toBe(false)
+  })
+})
+
+describe('wrong-video reports', () => {
+  beforeEach(() => clearReports())
+
+  it('remembers reported uploads per device and keeps the newest first', () => {
+    expect(isReported('_UfWXQTGH6c')).toBe(false)
+    reportVideo('_UfWXQTGH6c')
+    reportVideo('E76kGlGflQE')
+    expect(isReported('_UfWXQTGH6c')).toBe(true)
+    expect(isReported('E76kGlGflQE')).toBe(true)
+    expect(isReported('AcIgjz_xLE4')).toBe(false)
+    reportVideo('_UfWXQTGH6c')
+    expect(JSON.parse(window.localStorage.getItem('vmflix:reported-videos'))[0]).toBe('_UfWXQTGH6c')
+    clearReports()
+    expect(isReported('_UfWXQTGH6c')).toBe(false)
+  })
+
+  it('ignores junk ids', () => {
+    reportVideo('')
+    reportVideo(undefined)
+    reportVideo(42)
+    expect(isReported('')).toBe(false)
   })
 })
 

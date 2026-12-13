@@ -43,7 +43,16 @@ Playback goes through one service (`src/services/playback`) that only accepts so
   npm run build:free-movies -- --only=rajshri    # a single channel
   ```
 
-  It needs `VITE_YOUTUBE_API_KEY` and `VITE_TMDB_TOKEN` in `.env.local`, takes a few minutes, and keeps only public, embeddable uploads of feature length that match a TMDB film by name, year and runtime. YouTube's API terms require stored API data to be refreshed within 30 days, so run it at least monthly. A few uploads still refuse to play in an embed; the watch page then moves to the next source or offers "Open on YouTube".
+  It needs `VITE_YOUTUBE_API_KEY` and `VITE_TMDB_TOKEN` in `.env.local`, takes a few minutes, and keeps only public, embeddable uploads of feature length that match a TMDB film by name, year and runtime. An upload whose title credits cast that is not in the matched film is refused, so a borrowed name cannot index a different film. YouTube's API terms require stored API data to be refreshed within 30 days, so run it at least monthly. A few uploads still refuse to play in an embed; the watch page then moves to the next source or offers "Open on YouTube".
+
+  Uploads also drift after they are indexed: videos get taken down, renamed, or turn out to play a different film. Audit the index and drop whatever no longer deserves its place:
+
+  ```bash
+  npm run audit:free-movies          # report taken-down, renamed and wrong-film uploads
+  npm run audit:free-movies -- --fix # drop them from public/free-movies.json
+  ```
+
+  The cast check needs `VITE_TMDB_TOKEN`; the rest runs without it. Viewers can report a wrong upload themselves with the **Wrong video? Skip it** button under the YouTube player; the upload is then skipped on that device for good.
 
 Everything else shows its trailer, and **Watch Now** opens the title on the player at `VITE_WATCH_URL` (`<VITE_WATCH_URL>/watch/movie/<tmdb id>` or `/watch/tv/<tmdb id>`). Titles that haven't been released yet show their release date instead. This app embeds no third-party streaming sites.
 

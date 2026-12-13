@@ -208,6 +208,14 @@ const Watch = () => {
     if (import.meta.env.DEV) console.warn('Playback source failed, trying the next one:', failedSource.url, message)
   }, [])
 
+  // A viewer-reported upload is dropped like a failed one and never offered again on this device.
+  const onSourceReport = useCallback((reported) => {
+    if (!reported) return
+    markFailed(reported)
+    setFailed((list) => (list.includes(reported.url) ? list : [...list, reported.url]))
+    toast.success('Thanks — we’ll skip that upload.')
+  }, [])
+
   const playNext = useCallback(() => {
     if (nextEpisode) navigate(watchPath('tv', id, nextEpisode), { replace: true })
   }, [navigate, id, nextEpisode])
@@ -244,6 +252,7 @@ const Watch = () => {
           startAt={savedPosition}
           onProgress={onProgress}
           onError={() => onSourceError({ source, message: 'YouTube could not play this video' })}
+          onReport={() => onSourceReport(source)}
           onBack={goBack}
         />
       ) : source ? (

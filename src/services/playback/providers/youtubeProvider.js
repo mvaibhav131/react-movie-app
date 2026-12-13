@@ -1,4 +1,5 @@
 import { findFreeMovie } from '../../freeMovies'
+import { isReported } from '../reports'
 
 /** Complete films on the rights holders' own YouTube channels (public/free-movies.json), played with YouTube's embed. */
 export const youtubeProvider = {
@@ -7,7 +8,7 @@ export const youtubeProvider = {
     if (mediaType !== 'movie') return []
     const movie = await findFreeMovie(id)
     if (!movie) return []
-    return movie.sources.map((s) => ({
+    return movie.sources.filter((s) => !isReported(s.videoId)).map((s) => ({
       id: `yt-${s.videoId}`,
       provider: 'youtube',
       kind: 'youtube',

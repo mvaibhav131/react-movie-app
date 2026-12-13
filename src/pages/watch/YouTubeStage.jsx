@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { IoChevronBack, IoOpenOutline } from 'react-icons/io5'
 import Spinner from '../../components/spinner/Spinner'
+import { reportVideo } from '../../services/playback/reports'
 
 const ReactPlayer = lazy(() => import('react-player/youtube'))
 
@@ -8,9 +9,15 @@ const ReactPlayer = lazy(() => import('react-player/youtube'))
  * Full-screen page for a film on its owner's YouTube channel. YouTube's own controls are used and nothing is drawn
  * over the video, as YouTube's terms require; the header bar and credit sit outside the player.
  */
-const YouTubeStage = ({ source, title, subtitle, startAt = 0, onProgress, onError, onBack }) => {
+const YouTubeStage = ({ source, title, subtitle, startAt = 0, onProgress, onError, onReport, onBack }) => {
   const duration = useRef(0)
   const [uploadTitle, setUploadTitle] = useState('')
+
+  // The viewer can tell a borrowed name from the real film; remembering it keeps the bad upload away for good.
+  const reportWrongVideo = () => {
+    reportVideo(source.videoId)
+    onReport?.()
+  }
 
   // The upload's own title shows which video is playing, so a wrong match is easy to spot.
   const readUploadTitle = (player) => {
@@ -66,6 +73,9 @@ const YouTubeStage = ({ source, title, subtitle, startAt = 0, onProgress, onErro
       </div>
       <p className="ytStage__credit">
         Free to watch on the official {source.license?.credit || 'YouTube'} channel{uploadTitle ? ` · “${uploadTitle}”` : ''}
+        <button type="button" className="ytStage__report" onClick={reportWrongVideo}>
+          Wrong video? Skip it
+        </button>
       </p>
     </div>
   )

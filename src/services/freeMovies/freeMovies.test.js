@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { findFreeMovie, freeMovieToTitle, isInLanguage, listFreeMovies, listHindiDubbed, loadFreeMovies, sanitizeFreeIndex } from './index'
 import { buildQueue } from '../playback'
+import { clearReports, reportVideo } from '../playback/reports'
 import { youtubeProvider } from '../playback/providers/youtubeProvider'
 
 const raw = {
@@ -93,5 +94,16 @@ describe('youtube provider', () => {
     const queue = buildQueue(await youtubeProvider.findSources({ mediaType: 'movie', id: 11 }))
     expect(queue).toHaveLength(1)
     expect(queue[0].kind).toBe('youtube')
+  })
+
+  it('never offers an upload the viewer reported as the wrong film', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => raw })))
+    await loadFreeMovies({ force: true })
+    reportVideo('bbbbbbbbbbb')
+    expect(await youtubeProvider.findSources({ mediaType: 'movie', id: 12 })).toEqual([])
+    reportVideo('abcdefghijk')
+    expect(await youtubeProvider.findSources({ mediaType: 'movie', id: 11 })).toEqual([])
+    clearReports()
+    expect((await youtubeProvider.findSources({ mediaType: 'movie', id: 12 })).map((s) => s.videoId)).toEqual(['bbbbbbbbbbb'])
   })
 })

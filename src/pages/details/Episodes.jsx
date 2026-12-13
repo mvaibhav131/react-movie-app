@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux'
 import { IoPlay } from 'react-icons/io5'
 import { selectProgressFor } from '../../store/selectors'
 import { fetchData, tmdbImage } from '../../utils/api'
-import { watchNowUrl, watchPath } from '../../config/routes'
+import { watchPath } from '../../config/routes'
 import { formatDate, formatRuntime } from '../../utils/format'
 import { isUpcoming } from '../../utils/dates'
 import useAsync from '../../hooks/useAsync'
@@ -73,7 +73,6 @@ const Episodes = ({ tvId, seasons, playableEpisodes, status }) => {
   })
 
   if (!list.length) return null
-  const watchNowLink = watchNowUrl('tv', tvId)
 
   return (
     <section className="episodes" aria-labelledby="episodes-title">
@@ -96,7 +95,7 @@ const Episodes = ({ tvId, seasons, playableEpisodes, status }) => {
 
         {status !== 'playable' && status !== undefined && (
           <p className="episodes__notice">
-            {watchNowLink ? `Episodes don’t play inside this app. Use Watch Now at the top to open this series on ${new URL(watchNowLink).host}.` : 'Episodes aren’t available to stream on VM Flix. This list is for reference.'}
+            Episodes aren’t available to stream on VM Flix. This list is for reference.
           </p>
         )}
 

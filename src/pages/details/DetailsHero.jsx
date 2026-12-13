@@ -34,17 +34,16 @@ const firstEpisode = (playable) => {
   return { season, episode }
 }
 
-const AvailabilityNote = ({ availability, data, watchNowHost }) => {
+const AvailabilityNote = ({ availability, data }) => {
   if (!availability) return null
   const { status, license, upcoming } = availability
-  const elsewhere = watchNowHost ? `Watch Now opens it on ${watchNowHost}.` : ''
   const messages = {
     playable: license ? `Free to watch on VM Flix · ${license.name}${license.credit ? ` · ${license.credit}` : ''}` : 'Free to watch on VM Flix',
-    trailer: elsewhere || 'The full title isn’t available on VM Flix. You can watch the trailer.',
     upcoming: `Releases ${formatDate(data.release_date || data.first_air_date) || 'soon'}.`,
-    unavailable: elsewhere || 'This title isn’t available on VM Flix right now.',
+    unavailable: 'This title isn’t available on VM Flix right now.',
   }
-  return <p className={`dHero__note dHero__note--${upcoming ? 'upcoming' : status}`}>{messages[upcoming ? 'upcoming' : status]}</p>
+  const kind = upcoming ? 'upcoming' : status
+  return messages[kind] ? <p className={`dHero__note dHero__note--${kind}`}>{messages[kind]}</p> : null
 }
 
 const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTrailer, audio = '', onAudio }) => {
@@ -57,7 +56,6 @@ const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTra
   const status = availability?.status
   const hasTrailer = !!availability?.trailer
   const watchNowLink = watchNowUrl(mediaType, data.id)
-  const watchNowHost = watchNowLink ? new URL(watchNowLink).host : ''
   // The audio the playing source has, when it is a dub: the card then says so instead of naming the film's original language.
   const dubLanguage = status === 'playable' ? availability?.sources?.[0]?.audioLanguage : ''
   const dubbed = !!dubLanguage && dubLanguage !== data.original_language
@@ -219,7 +217,7 @@ const DetailsHero = ({ data, mediaType, availability, availabilityLoading, onTra
               {mediaType === 'movie' && <DownloadButton item={item} availability={availability} />}
             </div>
 
-            <AvailabilityNote availability={availability} data={data} watchNowHost={watchNowHost} />
+            <AvailabilityNote availability={availability} data={data} />
 
             {data.overview && (
               <div className="dHero__overview">

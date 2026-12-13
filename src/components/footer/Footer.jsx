@@ -58,7 +58,7 @@ const Footer = () => (
             ))}
           </ul>
         </nav>
-        <div>
+        <div className="footer__follow">
           <h2>Follow</h2>
           <ul className="footer__social">
             {SOCIAL.map(({ href, label, Icon }) => (

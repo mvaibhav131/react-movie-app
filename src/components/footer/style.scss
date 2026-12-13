@@ -7,13 +7,27 @@
   color: rgba(244, 246, 251, 0.72);
   border-top: 1px solid var(--border-color);
 
+  // The footer sits outside <main>, so it has to clear the fixed bottom navigation itself.
+  @include below-lg {
+    padding-bottom: calc(var(--sp-5) + var(--bottom-nav-h) + var(--safe-bottom));
+  }
+
   &__grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--sp-6) var(--sp-5);
 
     @include md {
-      grid-template-columns: 2fr 1fr 1fr 1fr;
+      // The last column is as wide as the icon row, so the social icons stay on one line.
+      grid-template-columns: 2fr 1fr 1fr auto;
+    }
+  }
+
+  &__follow {
+    grid-column: 1 / -1;
+
+    @include md {
+      grid-column: auto;
     }
   }
 

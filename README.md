@@ -1,26 +1,65 @@
-## Getting Started with clone the above repository using `git clone {repository url}` 
+# VMFlix
 
-This project was bootstrapped with [Create React-vite App](https://vitejs.dev/guide/)
+A movie and TV discovery app built with React and Vite. Browse titles, explore filtered catalogs, view title details, and open the standalone watch page.
 
-### In the project directory, you can run `npm install` to install node_modules.
-### Then run `npm run dev` to run project on browser.
-Runs the app in the development mode.\
-Open [http://localhost:5173/](http://localhost:5173) to view it in your browser.
+**Live demo:** [vm-flix.netlify.app](https://vm-flix.netlify.app/)
 
-## Banner.
-![image0](https://github.com/mvaibhav131/react-movie-app/assets/98808183/26e544ab-4ecc-40b5-b32e-fa640e0866f1)
+## Features
 
-## Upcoming and Trending Movie,Tv show's.
-![image1](https://github.com/mvaibhav131/react-movie-app/assets/98808183/741e40e3-0c5c-41a1-bf2b-85219b5ec4df)
+- Home page with a featured banner and curated Hindi, regional, South dubbed, devotional, trending, popular, top-rated, and upcoming titles.
+- Movie and TV discovery with genre, language, and sort filters, plus infinite scrolling.
+- Search results, title details, cast information, videos, similar titles, and recommendations.
+- Dedicated watch page for movies and TV, with selectable player servers and season/episode controls for TV shows.
+- Login and registration pages, responsive layouts, and direct routes for movies and TV shows.
+- Movie and TV catalog data, metadata, and artwork provided by [TMDB](https://www.themoviedb.org/).
 
-## Popular and Top rated Movie,Tv show's.
-![image2](https://github.com/mvaibhav131/react-movie-app/assets/98808183/b58d1462-6434-4c09-83cf-95b9e668a6f5)
+## Getting started
 
-## Tv Show's.
-![image3](https://github.com/mvaibhav131/react-movie-app/assets/98808183/ee1bc5c8-8bb3-48fe-855b-7dd95cb34b8c)
+### Prerequisites
 
-## Login & Register.
-![image4](https://github.com/mvaibhav131/react-movie-app/assets/98808183/cb2a7322-15e3-4347-a75e-9072c8f64614)
+- Node.js and npm
+- Network access to the TMDB API
 
-## Footer.
-![image5](https://github.com/mvaibhav131/react-movie-app/assets/98808183/45eed4cd-baeb-477f-856c-2be620589fa3)
+### Install and run locally
+
+```bash
+git clone https://github.com/mvaibhav131/vm-flix.git
+cd vm-flix
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite (by default, [http://localhost:5173](http://localhost:5173)).
+
+## Available scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the local development server. |
+| `npm run build` | Create a production build in `dist/`. |
+| `npm run preview` | Preview the production build locally. |
+| `npm run lint` | Run ESLint on the application source. |
+
+## Routes
+
+| Route | Page |
+| --- | --- |
+| `/` | Home and featured collections |
+| `/explore/movie` | Explore movies |
+| `/explore/tv` | Explore TV shows |
+| `/search/:query` | Search results |
+| `/:mediaType/:id` | Movie or TV show details |
+| `/watch/:mediaType/:id` | Standalone watch page |
+| `/login` | Login page |
+| `/register` | Registration page |
+
+## Built with
+
+- [React](https://react.dev/) and [Vite](https://vite.dev/)
+- [Redux Toolkit](https://redux-toolkit.js.org/) and [React Router](https://reactrouter.com/)
+- [Sass](https://sass-lang.com/)
+- [The Movie Database (TMDB) API](https://developer.themoviedb.org/)
+
+## Credits
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.

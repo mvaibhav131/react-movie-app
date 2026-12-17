@@ -4,6 +4,7 @@ A movie and TV discovery app built with React and Vite. Browse titles, explore f
 
 **Live demo:** [vm-flix.netlify.app](https://vm-flix.netlify.app/)
 
+
 ## Features
 
 - Home page with a featured banner and curated Hindi, regional, South dubbed, devotional, trending, popular, top-rated, and upcoming titles.
